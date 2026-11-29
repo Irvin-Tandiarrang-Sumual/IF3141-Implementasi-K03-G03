@@ -1,69 +1,150 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- View Form Reservasi -->
-    <record id="view_brocode_reservation_form" model="ir.ui.view">
-        <field name="name">brocode.reservation.form</field>
+    <record id="brocode_reservation_view_list" model="ir.ui.view">
+        <field name="name">brocode.reservation.view.list</field>
         <field name="model">brocode.reservation</field>
         <field name="arch" type="xml">
-            <form>
+            <list string="Reservations" decoration-info="reservation_status in ('SelectingSlot', 'Locked')" decoration-primary="reservation_status == 'Confirmed'" decoration-warning="reservation_status == 'InService'" decoration-success="reservation_status == 'Completed'" decoration-muted="reservation_status in ('Cancelled', 'NoShow')">
+                <field name="name"/>
+                <field name="customer_id"/>
+                <field name="customer_phone"/>
+                <field name="branch_id"/>
+                <field name="barber_id"/>
+                <field name="service_id"/>
+                <field name="service_time"/>
+                <field name="total_price" sum="Total Omzet"/>
+                <field name="is_impacted" widget="boolean_toggle" string="Impacted" optional="show"/>
+                <field name="reservation_status" widget="badge" decoration-success="reservation_status == 'Completed'" decoration-warning="reservation_status == 'InService'" decoration-info="reservation_status == 'Confirmed'" decoration-danger="reservation_status in ('Cancelled', 'NoShow')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="brocode_reservation_view_calendar" model="ir.ui.view">
+        <field name="name">brocode.reservation.view.calendar</field>
+        <field name="model">brocode.reservation</field>
+        <field name="arch" type="xml">
+            <calendar string="Reservation Bookings" date_start="service_time" color="barber_id" mode="week">
+                <field name="name"/>
+                <field name="customer_id"/>
+                <field name="barber_id"/>
+                <field name="service_id"/>
+                <field name="reservation_status"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="brocode_reservation_view_graph" model="ir.ui.view">
+        <field name="name">brocode.reservation.view.graph</field>
+        <field name="model">brocode.reservation</field>
+        <field name="arch" type="xml">
+            <graph string="Reservation Revenue &amp; Volume" type="bar">
+                <field name="branch_id"/>
+                <field name="total_price" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="brocode_reservation_view_pivot" model="ir.ui.view">
+        <field name="name">brocode.reservation.view.pivot</field>
+        <field name="model">brocode.reservation</field>
+        <field name="arch" type="xml">
+            <pivot string="Reservation Analysis">
+                <field name="branch_id" type="row"/>
+                <field name="service_time" interval="month" type="col"/>
+                <field name="total_price" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="brocode_reservation_view_search" model="ir.ui.view">
+        <field name="name">brocode.reservation.view.search</field>
+        <field name="model">brocode.reservation</field>
+        <field name="arch" type="xml">
+            <search string="Search Reservations">
+                <field name="name" string="Booking Code"/>
+                <field name="customer_id"/>
+                <field name="barber_id"/>
+                <field name="branch_id"/>
+                <separator/>
+                <filter string="Impacted by Barber Leave" name="impacted" domain="[('is_impacted', '=', True)]"/>
+                <filter string="Confirmed" name="confirmed" domain="[('reservation_status', '=', 'Confirmed')]"/>
+                <filter string="Completed" name="completed" domain="[('reservation_status', '=', 'Completed')]"/>
+                <separator/>
+                <group expand="0" string="Group By">
+                    <filter string="Branch" name="group_branch" context="{'group_by': 'branch_id'}"/>
+                    <filter string="Barber" name="group_barber" context="{'group_by': 'barber_id'}"/>
+                    <filter string="Status" name="group_status" context="{'group_by': 'reservation_status'}"/>
+                    <filter string="Service Date" name="group_date" context="{'group_by': 'service_time:day'}"/>
+                </group>
+                <searchpanel>
+                    <field name="branch_id" icon="fa-building" enable_counters="1"/>
+                    <field name="reservation_status" icon="fa-tasks" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="brocode_reservation_view_form" model="ir.ui.view">
+        <field name="name">brocode.reservation.view.form</field>
+        <field name="model">brocode.reservation</field>
+        <field name="arch" type="xml">
+            <form string="Service Reservation">
                 <header>
-                    <field name="reservation_status" widget="statusbar" statusbar_visible="SelectingSlot,Confirmed,InService,Completed"/>
+                    <button name="action_lock_slot" type="object" string="Lock Slot" class="btn-secondary" invisible="reservation_status != 'SelectingSlot'"/>
+                    <button name="action_confirm" type="object" string="Confirm Booking" class="btn-primary" invisible="reservation_status not in ('SelectingSlot', 'Locked', 'Rescheduled')"/>
+                    <button name="action_start_service" type="object" string="Start Service" class="btn-info" invisible="reservation_status != 'Confirmed'"/>
+                    <button name="action_complete" type="object" string="Complete Service" class="btn-success" invisible="reservation_status != 'InService'"/>
+                    <button name="action_cancel" type="object" string="Cancel Booking" class="btn-danger" invisible="reservation_status in ('Completed', 'Cancelled')"/>
+                    <button name="action_no_show" type="object" string="Mark No Show" class="btn-outline-danger" invisible="reservation_status != 'Confirmed'"/>
+                    <field name="reservation_status" widget="statusbar" statusbar_visible="SelectingSlot,Locked,Confirmed,InService,Completed"/>
                 </header>
                 <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="not is_impacted">
+                        <strong>Absence Impact Warning (FR-06):</strong> This customer reservation is impacted by barber absence:
+                        <field name="impact_reason" readonly="1" class="d-inline font-weight-bold"/>
+                    </div>
                     <div class="oe_title">
-                        <h1><field name="name"/></h1>
+                        <label for="name" string="Booking Code"/>
+                        <h1><field name="name" readonly="1"/></h1>
                     </div>
                     <group>
-                        <group string="Data Utama">
-                            <field name="customer_id"/>
-                            <field name="service_name"/>
-                            <field name="total_price"/>
+                        <group string="Customer Information">
+                            <field name="customer_id" readonly="reservation_status not in ('SelectingSlot', 'Locked')"/>
+                            <field name="customer_phone"/>
+                            <field name="is_impacted" invisible="1"/>
                         </group>
-                        <group string="Jadwal &amp; Penugasan">
-                            <field name="barber_id"/>
-                            <field name="branch_id"/>
-                            <field name="service_time"/>
+                        <group string="Schedule &amp; Barber">
+                            <field name="branch_id" readonly="reservation_status not in ('SelectingSlot', 'Locked')"/>
+                            <field name="barber_id" domain="[('branch_id', '=', branch_id), ('is_active', '=', True)]" readonly="reservation_status not in ('SelectingSlot', 'Locked')"/>
+                            <field name="service_time" readonly="reservation_status not in ('SelectingSlot', 'Locked')"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Service &amp; Billing">
+                            <field name="service_id" readonly="reservation_status not in ('SelectingSlot', 'Locked')"/>
+                            <field name="total_price" readonly="reservation_status == 'Completed'"/>
+                        </group>
+                        <group string="Status Notes" invisible="reservation_status != 'Cancelled'">
+                            <field name="cancellation_reason"/>
                         </group>
                     </group>
                 </sheet>
-                <!-- Area Audit Trail / Chatter -->
                 <div class="oe_chatter">
                     <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
                     <field name="message_ids"/>
                 </div>
             </form>
         </field>
     </record>
 
-    <!-- View Tree Reservasi -->
-    <record id="view_brocode_reservation_tree" model="ir.ui.view">
-        <field name="name">brocode.reservation.tree</field>
-        <field name="model">brocode.reservation</field>
-        <field name="arch" type="xml">
-            <tree>
-                <field name="name"/>
-                <field name="customer_id"/>
-                <field name="service_time"/>
-                <field name="reservation_status" widget="badge"/>
-            </tree>
-        </field>
-    </record>
-
-    <record id="action_brocode_reservation" model="ir.actions.act_window">
-        <field name="name">Reservasi Layanan</field>
+    <record id="brocode_reservation_action" model="ir.actions.act_window">
+        <field name="name">Service Reservations</field>
         <field name="res_model">brocode.reservation</field>
-        <field name="view_mode">tree,form</field>
-    </record>
-    
-    <!-- Action dummy untuk menu lain agar tidak error (Opsional untuk screenshot form lain) -->
-    <record id="action_brocode_procurement" model="ir.actions.act_window">
-        <field name="name">Pengadaan PO</field>
-        <field name="res_model">brocode.procurement</field>
-        <field name="view_mode">tree,form</field>
-    </record>
-    <record id="action_brocode_expense" model="ir.actions.act_window">
-        <field name="name">Klaim Biaya</field>
-        <field name="res_model">brocode.expense</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,calendar,graph,pivot,form</field>
+        <field name="search_view_id" ref="brocode_reservation_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Book a new haircut or grooming service</p>
+        </field>
     </record>
 </odoo>
