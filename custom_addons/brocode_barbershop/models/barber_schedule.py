@@ -1,0 +1,197 @@
+from datetime import datetime
+
+from odoo import api, fields, models, _
+from odoo.exceptions import ValidationError
+
+class BarberSchedule(models.Model):
+    _name = 'brocode.barber.schedule'
+    _description = 'Barber Daily Shift Schedule'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _order = 'schedule_date desc, start_time asc, id desc'
+    _rec_name = 'display_name'
+
+    barber_id = fields.Many2one(
+        comodel_name='brocode.barber',
+        string='Barber',
+        required=True,
+        index=True,
+        tracking=True,
+        ondelete='cascade',
+    )
+    branch_id = fields.Many2one(
+        comodel_name='brocode.branch',
+        string='Branch',
+        related='barber_id.branch_id',
+        store=True,
+        readonly=True,
+        index=True,
+    )
+    schedule_date = fields.Date(
+        string='Shift Date',
+        required=True,
+        default=fields.Date.context_today,
+        tracking=True,
+        index=True,
+    )
+    start_time = fields.Float(
+        string='Start Time (Hour)',
+        required=True,
+        tracking=True,
+    )
+    end_time = fields.Float(
+        string='End Time (Hour)',
+        required=True,
+        tracking=True,
+    )
+    availability_status = fields.Selection(
+        selection=[
+            ('available', 'Available'),
+            ('booked', 'Booked'),
+            ('off_duty', 'Off Duty'),
+            ('on_leave', 'On Leave'),
+        ],
+        string='Availability Status',
+        default='available',
+        required=True,
+        tracking=True,
+        index=True,
+    )
+    absence_reason = fields.Char(string='Absence / Leave Reason', tracking=True)
+    impacted_reservations_count = fields.Integer(
+        string='Impacted Bookings Count',
+        compute='_compute_impacted_reservations_count',
+    )
+    display_name = fields.Char(string='Schedule Label', compute='_compute_display_name', store=True)
+
+    @api.depends('barber_id.name', 'schedule_date', 'start_time', 'end_time')
+    def _compute_display_name(self):
+        for record in self:
+            barber_name = record.barber_id.name or _("Unknown Barber")
+            date_str = str(record.schedule_date) if record.schedule_date else ''
+            start_str = f"{int(record.start_time):02d}:{int((record.start_time % 1) * 60):02d}"
+            end_str = f"{int(record.end_time):02d}:{int((record.end_time % 1) * 60):02d}"
+            record.display_name = f"{barber_name} | {date_str} ({start_str} - {end_str})"
+
+    def _compute_impacted_reservations_count(self):
+        absent_records = self.filtered(lambda r: r.schedule_date and r.availability_status in ('off_duty', 'on_leave'))
+        for record in (self - absent_records):
+            record.impacted_reservations_count = 0
+
+        if not absent_records:
+            return
+
+        ReservationModel = self.env['brocode.reservation']
+        min_date = min(absent_records.mapped('schedule_date'))
+        max_date = max(absent_records.mapped('schedule_date'))
+        day_start = datetime.combine(min_date, datetime.min.time())
+        day_end = datetime.combine(max_date, datetime.max.time())
+
+        impacted_groups = ReservationModel._read_group(
+            domain=[
+                ('barber_id', 'in', absent_records.mapped('barber_id.id')),
+                ('service_time', '>=', day_start),
+                ('service_time', '<=', day_end),
+                ('is_impacted', '=', True),
+            ],
+            groupby=['barber_id'],
+            aggregates=['__count']
+        )
+        count_map = {barber.id: count for barber, count in impacted_groups}
+        for record in absent_records:
+            record.impacted_reservations_count = count_map.get(record.barber_id.id, 0)
+
+    @api.constrains('start_time', 'end_time')
+    def _check_time_range(self):
+        for record in self:
+            if record.start_time >= record.end_time:
+                raise ValidationError(_("Shift start time (%s) must be earlier than end time (%s).") % (record.start_time, record.end_time))
+            if record.start_time < 0.0 or record.end_time > 24.0:
+                raise ValidationError(_("Shift hours must be within the 00:00 to 24:00 range."))
+
+    @api.constrains('barber_id', 'schedule_date', 'start_time', 'end_time')
+    def _check_no_overlapping_shifts(self):
+        barber_ids = self.mapped('barber_id').ids
+        dates = self.mapped('schedule_date')
+        all_shifts = self.search([
+            ('barber_id', 'in', barber_ids),
+            ('schedule_date', 'in', dates),
+        ])
+        for record in self:
+            overlapping_shifts = all_shifts.filtered(
+                lambda s: s.id != record.id
+                and s.barber_id == record.barber_id
+                and s.schedule_date == record.schedule_date
+                and s.start_time < record.end_time
+                and s.end_time > record.start_time
+            )
+            if overlapping_shifts:
+                raise ValidationError(_(
+                    "Shift collision detected! Barber %s already has another shift scheduled on %s during this time window."
+                ) % (record.barber_id.name, record.schedule_date))
+
+    def _scan_and_flag_impacted_reservations(self):
+        absent_records = self.filtered(lambda r: r.availability_status in ('off_duty', 'on_leave'))
+        if not absent_records:
+            return
+
+        ReservationModel = self.env['brocode.reservation']
+        min_date = min(absent_records.mapped('schedule_date'))
+        max_date = max(absent_records.mapped('schedule_date'))
+        day_start = datetime.combine(min_date, datetime.min.time())
+        day_end = datetime.combine(max_date, datetime.max.time())
+
+        all_reservations = ReservationModel.search([
+            ('barber_id', 'in', absent_records.mapped('barber_id.id')),
+            ('service_time', '>=', day_start),
+            ('service_time', '<=', day_end),
+            ('reservation_status', 'in', ['SelectingSlot', 'Locked', 'Confirmed', 'Rescheduled']),
+        ])
+
+        for record in absent_records:
+            record_day = record.schedule_date
+            reservations = all_reservations.filtered(
+                lambda res: res.barber_id == record.barber_id and res.service_time.date() == record_day
+            )
+            impacted = []
+            for res in reservations:
+                res_hour = res.service_time.hour + (res.service_time.minute / 60.0)
+                if record.start_time <= res_hour < record.end_time:
+                    reason_text = _("Barber %s is %s on %s. Reason: %s") % (
+                        record.barber_id.name,
+                        record.availability_status,
+                        record.schedule_date,
+                        record.absence_reason or _("Unspecified")
+                    )
+                    res.write({
+                        'is_impacted': True,
+                        'impact_reason': reason_text,
+                    })
+                    res.message_post(body=_(
+                        "URGENT (FR-06 Alert): Customer booking %s is impacted because barber %s is on leave/off duty. "
+                        "Please contact the customer to reschedule or reassign."
+                    ) % (res.name, record.barber_id.name))
+                    impacted.append(res)
+
+            if impacted:
+                record.message_post(body=_(
+                    "FR-06 Impact Scan: Flagged %d customer reservation(s) as impacted due to barber unavailability."
+                ) % len(impacted))
+                if 'brocode.audit.log' in self.env:
+                    self.env['brocode.audit.log'].log_event(
+                        action_type='barber_absence',
+                        model_name='brocode.barber.schedule',
+                        record_ref=record.display_name,
+                        details=f"Barber {record.barber_id.name} absence recorded ({record.availability_status}). Flagged {len(impacted)} customer booking(s) as impacted.",
+                        res_id=record.id,
+                        branch_id=record.branch_id.id,
+                    )
+
+        branches_to_check = absent_records.mapped('branch_id')
+        if branches_to_check:
+            branches_to_check.action_check_daily_staffing_quota(min_date)
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'availability_status' in vals and vals['availability_status'] in ('off_duty', 'on_leave'):
+            self._scan_and_flag_impacted_reservations()
+        return res
