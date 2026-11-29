@@ -20,7 +20,6 @@ TS=$(date +%Y%m%d_%H%M%S)
 DB_FILE="${1:-$DUMP_DIR/odoo_backup_${TS}.dump}"
 FS_FILE="${DB_FILE%.dump}_filestore.tar.gz"
 
-# Remove partial output if anything below fails
 trap 'rc=$?; if [[ $rc -ne 0 ]]; then rm -f "$DB_FILE" "$FS_FILE"; echo "Export failed."; fi' EXIT
 
 echo "Starting db container..."
@@ -33,7 +32,6 @@ if [[ ! -s "$DB_FILE" ]]; then
 	exit 1
 fi
 
-# Reuses the web image and its volume mapping; --no-deps keeps web from starting
 echo "Exporting filestore to: $FS_FILE"
 "${DC[@]}" run --rm --no-deps -T --entrypoint tar web czf - -C /var/lib/odoo . > "$FS_FILE"
 if [[ ! -s "$FS_FILE" ]]; then
