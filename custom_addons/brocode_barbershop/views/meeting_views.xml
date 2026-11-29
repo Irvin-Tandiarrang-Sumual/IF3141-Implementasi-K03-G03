@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="brocode_meeting_agenda_view_list" model="ir.ui.view">
+        <field name="name">brocode.meeting.agenda.view.list</field>
+        <field name="model">brocode.meeting.agenda</field>
+        <field name="arch" type="xml">
+            <list string="Meeting Agendas" decoration-info="status == 'scheduled'" decoration-success="status == 'completed'" decoration-muted="status == 'cancelled'">
+                <field name="title"/>
+                <field name="meeting_date"/>
+                <field name="attendees"/>
+                <field name="action_item_count" string="Action Items"/>
+                <field name="status" widget="badge" decoration-info="status == 'scheduled'" decoration-success="status == 'completed'" decoration-danger="status == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="brocode_meeting_agenda_view_form" model="ir.ui.view">
+        <field name="name">brocode.meeting.agenda.view.form</field>
+        <field name="model">brocode.meeting.agenda</field>
+        <field name="arch" type="xml">
+            <form string="Meeting Agenda &amp; Minutes">
+                <header>
+                    <button name="action_schedule" type="object" string="Schedule Meeting" class="btn-primary" invisible="status != 'draft'"/>
+                    <button name="action_complete" type="object" string="Mark Completed" class="btn-success" invisible="status != 'scheduled'"/>
+                    <button name="action_cancel" type="object" string="Cancel Meeting" class="btn-danger" invisible="status in ('completed', 'cancelled')"/>
+                    <field name="status" widget="statusbar" statusbar_visible="draft,scheduled,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_action_items" type="object" class="oe_stat_button" icon="fa-tasks">
+                            <field name="action_item_count" widget="statinfo" string="Action Items"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="title" string="Meeting Title"/>
+                        <h1><field name="title" placeholder="e.g. Monthly Operational Coordination Meeting"/></h1>
+                    </div>
+                    <group>
+                        <group string="Schedule &amp; Attendance">
+                            <field name="meeting_date" readonly="status == 'completed'"/>
+                            <field name="attendees" placeholder="e.g. GM, Branch Managers, Head of Cashier..." readonly="status == 'completed'"/>
+                        </group>
+                    </group>
+                    <group string="Minutes &amp; Decisions Summary">
+                        <field name="summary" placeholder="Document all critical discussions, KPI evaluations, and key management decisions..." readonly="status == 'completed'"/>
+                    </group>
+                    <notebook>
+                        <page string="Generated Action Items" name="action_items">
+                            <field name="action_item_ids" readonly="status == 'completed'">
+                                <list editable="bottom">
+                                    <field name="assigned_to"/>
+                                    <field name="task_description"/>
+                                    <field name="deadline"/>
+                                    <field name="status" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="brocode_meeting_agenda_view_search" model="ir.ui.view">
+        <field name="name">brocode.meeting.agenda.view.search</field>
+        <field name="model">brocode.meeting.agenda</field>
+        <field name="arch" type="xml">
+            <search string="Search Meeting Agendas">
+                <field name="title"/>
+                <field name="attendees"/>
+                <filter string="Scheduled" name="scheduled" domain="[('status', '=', 'scheduled')]"/>
+                <filter string="Completed" name="completed" domain="[('status', '=', 'completed')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_status" context="{'group_by': 'status'}"/>
+                    <filter string="Date" name="group_date" context="{'group_by': 'meeting_date:month'}"/>
+                </group>
+                <searchpanel>
+                    <field name="status" icon="fa-calendar-check-o" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="brocode_action_item_view_list" model="ir.ui.view">
+        <field name="name">brocode.action.item.view.list</field>
+        <field name="model">brocode.action.item</field>
+        <field name="arch" type="xml">
+            <list string="Action Items" decoration-info="status == 'InProgress'" decoration-danger="status == 'Overdue'" decoration-warning="status == 'UnderReview'" decoration-success="status == 'Done'">
+                <field name="task_description"/>
+                <field name="meeting_id"/>
+                <field name="assigned_to"/>
+                <field name="deadline"/>
+                <field name="status" widget="badge" decoration-info="status == 'InProgress'" decoration-danger="status == 'Overdue'" decoration-warning="status == 'UnderReview'" decoration-success="status == 'Done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="brocode_action_item_view_kanban" model="ir.ui.view">
+        <field name="name">brocode.action.item.view.kanban</field>
+        <field name="model">brocode.action.item</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="status" class="o_kanban_small_column">
+                <field name="status"/>
+                <field name="assigned_to"/>
+                <field name="deadline"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click p-2">
+                            <div class="o_kanban_record_top mb-1">
+                                <div class="o_kanban_record_headings">
+                                    <strong class="o_kanban_record_title"><field name="task_description"/></strong>
+                                </div>
+                            </div>
+                            <div class="o_kanban_record_body text-muted small">
+                                <div>PIC: <field name="assigned_to"/></div>
+                                <div>Deadline: <field name="deadline"/></div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="brocode_action_item_view_form" model="ir.ui.view">
+        <field name="name">brocode.action.item.view.form</field>
+        <field name="model">brocode.action.item</field>
+        <field name="arch" type="xml">
+            <form string="Action Item Task">
+                <header>
+                    <button name="action_start" type="object" string="Start Task" class="btn-primary" invisible="status not in ('Assigned', 'Overdue')"/>
+                    <button name="action_submit_review" type="object" string="Submit for Review" class="btn-warning" invisible="status not in ('InProgress', 'Overdue')"/>
+                    <button name="action_close" type="object" string="Approve &amp; Close" class="btn-success" invisible="status != 'UnderReview'"/>
+                    <field name="status" widget="statusbar" statusbar_visible="Assigned,InProgress,UnderReview,Done"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Task Assignment">
+                            <field name="meeting_id" readonly="status == 'Done'"/>
+                            <field name="assigned_to" readonly="status == 'Done'"/>
+                            <field name="deadline" readonly="status == 'Done'"/>
+                        </group>
+                        <group string="Completion Evidence">
+                            <field name="completion_proof" widget="image" class="oe_avatar" readonly="status == 'Done'"/>
+                        </group>
+                    </group>
+                    <group string="Task Description">
+                        <field name="task_description" placeholder="Specify clear instructions and targets..." readonly="status == 'Done'"/>
+                    </group>
+                    <group string="Completion Remarks">
+                        <field name="completion_notes" placeholder="Summarize actions executed..." readonly="status == 'Done'"/>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="brocode_action_item_view_search" model="ir.ui.view">
+        <field name="name">brocode.action.item.view.search</field>
+        <field name="model">brocode.action.item</field>
+        <field name="arch" type="xml">
+            <search string="Search Action Items">
+                <field name="task_description"/>
+                <field name="assigned_to"/>
+                <field name="meeting_id"/>
+                <separator/>
+                <filter string="Assigned / In Progress" name="active_tasks" domain="[('status', 'in', ['Assigned', 'InProgress'])]"/>
+                <filter string="Overdue" name="overdue" domain="[('status', '=', 'Overdue')]"/>
+                <filter string="Under Review" name="under_review" domain="[('status', '=', 'UnderReview')]"/>
+                <filter string="Done" name="closed" domain="[('status', '=', 'Done')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_status" context="{'group_by': 'status'}"/>
+                    <filter string="PIC" name="group_assigned_to" context="{'group_by': 'assigned_to'}"/>
+                    <filter string="Meeting" name="group_meeting" context="{'group_by': 'meeting_id'}"/>
+                </group>
+                <searchpanel>
+                    <field name="status" icon="fa-tasks" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="brocode_meeting_agenda_action" model="ir.actions.act_window">
+        <field name="name">Meeting Agendas</field>
+        <field name="res_model">brocode.meeting.agenda</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="brocode_meeting_agenda_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Document management coordination meetings</p>
+        </field>
+    </record>
+
+    <record id="brocode_action_item_action" model="ir.actions.act_window">
+        <field name="name">Action Items (Kanban)</field>
+        <field name="res_model">brocode.action.item</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="brocode_action_item_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Track resolution of follow-up action items</p>
+        </field>
+    </record>
+</odoo>
