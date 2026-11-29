@@ -19,6 +19,7 @@ __pycache__/
 # IDE / Editor
 .vscode/
 .idea/
+.agents/
 
 # Secrets and local environment
 .env
