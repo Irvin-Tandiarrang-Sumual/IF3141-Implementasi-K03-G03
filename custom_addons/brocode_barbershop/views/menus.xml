@@ -1,11 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Root Menu -->
-    <menuitem id="menu_brocode_root" name="Brocode Barbershop" sequence="10"/>
-    
-    <!-- Sub Menus -->
-    <menuitem id="menu_brocode_reservation" name="Reservasi Layanan" parent="menu_brocode_root" sequence="10" action="action_brocode_reservation"/>
-    <menuitem id="menu_brocode_readiness" name="Kesiapan Toko" parent="menu_brocode_root" sequence="20" action="action_brocode_readiness"/>
-    <menuitem id="menu_brocode_procurement" name="Pengadaan PO" parent="menu_brocode_root" sequence="30" action="action_brocode_procurement"/>
-    <menuitem id="menu_brocode_expense" name="Klaim Biaya" parent="menu_brocode_root" sequence="40" action="action_brocode_expense"/>
+    <menuitem id="menu_brocode_root" name="Brocode Barbershop" sequence="10" web_icon="brocode_barbershop,static/description/icon.png"/>
+
+    <menuitem id="menu_brocode_front_office" name="Front Office &amp; Services" parent="menu_brocode_root" sequence="10"/>
+    <menuitem id="menu_brocode_reservation" name="Reservations" parent="menu_brocode_front_office" sequence="10" action="brocode_reservation_action"/>
+    <menuitem id="menu_brocode_customer" name="Customers" parent="menu_brocode_front_office" sequence="20" action="brocode_customer_action"/>
+    <menuitem id="menu_brocode_barber_schedule" name="Barber Rosters" parent="menu_brocode_front_office" sequence="30" action="brocode_barber_schedule_action"/>
+
+    <menuitem id="menu_brocode_store_ops" name="Store Operations" parent="menu_brocode_root" sequence="20"/>
+    <menuitem id="menu_brocode_readiness" name="Store Readiness Checklists" parent="menu_brocode_store_ops" sequence="10" action="brocode_store_readiness_action"/>
+    <menuitem id="menu_brocode_expense" name="Petty Cash Claims" parent="menu_brocode_store_ops" sequence="20" action="brocode_expense_claim_action"/>
+
+    <menuitem id="menu_brocode_supply" name="Inventory &amp; Supply" parent="menu_brocode_root" sequence="30"/>
+    <menuitem id="menu_brocode_procurement" name="Purchase Orders" parent="menu_brocode_supply" sequence="10" action="brocode_procurement_po_action"/>
+    <menuitem id="menu_brocode_inventory_item" name="Inventory Catalog" parent="menu_brocode_supply" sequence="20" action="brocode_inventory_item_action"/>
+
+    <menuitem id="menu_brocode_management" name="Management &amp; Meetings" parent="menu_brocode_root" sequence="40"/>
+    <menuitem id="menu_brocode_meeting" name="Meeting Agendas" parent="menu_brocode_management" sequence="10" action="brocode_meeting_agenda_action"/>
+    <menuitem id="menu_brocode_action_item" name="Action Items (Kanban)" parent="menu_brocode_management" sequence="20" action="brocode_action_item_action"/>
+    <menuitem id="menu_brocode_audit_log" name="Audit Trail &amp; Compliance" parent="menu_brocode_management" sequence="30" action="brocode_audit_log_action" groups="group_brocode_gm,group_brocode_owner"/>
+
+    <menuitem id="menu_brocode_reporting" name="Dashboards &amp; Reporting" parent="menu_brocode_root" sequence="45"/>
+    <menuitem id="menu_brocode_report_reservations" name="Reservation Analytics" parent="menu_brocode_reporting" sequence="10" action="brocode_reservation_report_action"/>
+    <menuitem id="menu_brocode_report_procurement" name="Procurement Analytics" parent="menu_brocode_reporting" sequence="20" action="brocode_procurement_report_action"/>
+    <menuitem id="menu_brocode_report_expenses" name="Expense &amp; Cash Analytics" parent="menu_brocode_reporting" sequence="30" action="brocode_expense_report_action"/>
+
+    <menuitem id="menu_brocode_master_data" name="Master Data" parent="menu_brocode_root" sequence="50"/>
+    <menuitem id="menu_brocode_branch" name="Store Branches" parent="menu_brocode_master_data" sequence="10" action="brocode_branch_action"/>
+    <menuitem id="menu_brocode_barber" name="Barbers" parent="menu_brocode_master_data" sequence="20" action="brocode_barber_action"/>
+    <menuitem id="menu_brocode_service" name="Services" parent="menu_brocode_master_data" sequence="30" action="brocode_service_action"/>
+    <menuitem id="menu_brocode_user_roles" name="User Roles &amp; RBAC" parent="menu_brocode_master_data" sequence="40" action="base.action_res_users" groups="group_brocode_gm,group_brocode_owner"/>
 </odoo>
