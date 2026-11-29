@@ -1,62 +1,101 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- View Form Kesiapan Toko -->
-    <record id="view_brocode_readiness_form" model="ir.ui.view">
-        <field name="name">brocode.store_readiness.form</field>
-        <field name="model">brocode.store_readiness</field>
+    <record id="brocode_store_readiness_view_list" model="ir.ui.view">
+        <field name="name">brocode.store.readiness.view.list</field>
+        <field name="model">brocode.store.readiness</field>
         <field name="arch" type="xml">
-            <form>
+            <list string="Store Readiness Checklists">
+                <field name="record_date"/>
+                <field name="branch_id"/>
+                <field name="staff_user_id"/>
+                <field name="opening_status" widget="badge" decoration-success="opening_status == 'StoreOpen'"/>
+                <field name="closing_status" widget="badge" decoration-success="closing_status == 'ClosedOnTime'" decoration-danger="closing_status == 'ClosedOvertime'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="brocode_store_readiness_view_form" model="ir.ui.view">
+        <field name="name">brocode.store.readiness.view.form</field>
+        <field name="model">brocode.store.readiness</field>
+        <field name="arch" type="xml">
+            <form string="Store Readiness Checklist">
                 <header>
+                    <button name="action_open_store" type="object" string="Confirm Opening" class="btn-primary" invisible="opening_status != 'PreOpening'"/>
+                    <button name="action_close_store" type="object" string="Confirm Closing" class="btn-success" invisible="closing_status != 'Closing'"/>
                     <field name="opening_status" widget="statusbar" statusbar_visible="PreOpening,StoreOpen,Operational"/>
                 </header>
                 <sheet>
+                    <div class="oe_title">
+                        <label for="display_name" string="Checklist Inspection"/>
+                        <h1><field name="display_name" readonly="1"/></h1>
+                    </div>
                     <group>
-                        <group string="Informasi Toko">
+                        <group string="Branch &amp; Staff">
                             <field name="branch_id"/>
-                            <field name="record_date"/>
                             <field name="staff_user_id"/>
+                            <field name="record_date"/>
                         </group>
-                        <group string="Waktu">
+                        <group string="Shift Timing">
                             <field name="opening_time" widget="float_time"/>
                             <field name="closing_time" widget="float_time"/>
-                            <field name="closing_status" widget="badge"/>
+                            <field name="closing_status"/>
                         </group>
                     </group>
-                    <group string="Checklist Pagi">
-                        <field name="checklist_cleanliness"/>
-                        <field name="checklist_sterilization"/>
-                        <field name="checklist_cash_register"/>
+                    <group string="Opening Verification Checklist">
+                        <group>
+                            <field name="checklist_cleanliness"/>
+                            <field name="checklist_sterilization"/>
+                            <field name="checklist_cash_register"/>
+                        </group>
+                        <group string="Store Condition Photo Proof">
+                            <field name="readiness_photo" widget="image" class="oe_avatar"/>
+                        </group>
                     </group>
-                    <group string="Catatan Penutupan">
-                        <field name="overtime_notes"/>
+                    <group string="Closing Overtime Justification" invisible="closing_status != 'ClosedOvertime'">
+                        <field name="overtime_notes" placeholder="Explain reasons for late closing (e.g. late customer service, stock count discrepancy)..."/>
                     </group>
                 </sheet>
-                <!-- Area Audit Trail / Chatter -->
                 <div class="oe_chatter">
                     <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
                     <field name="message_ids"/>
                 </div>
             </form>
         </field>
     </record>
 
-    <!-- View Tree Kesiapan Toko -->
-    <record id="view_brocode_readiness_tree" model="ir.ui.view">
-        <field name="name">brocode.store_readiness.tree</field>
-        <field name="model">brocode.store_readiness</field>
+    <record id="brocode_store_readiness_view_search" model="ir.ui.view">
+        <field name="name">brocode.store.readiness.view.search</field>
+        <field name="model">brocode.store.readiness</field>
         <field name="arch" type="xml">
-            <tree>
+            <search string="Search Readiness Checklists">
                 <field name="branch_id"/>
+                <field name="staff_user_id"/>
                 <field name="record_date"/>
-                <field name="opening_status" widget="badge"/>
-                <field name="closing_status" widget="badge"/>
-            </tree>
+                <separator/>
+                <filter string="Store Opened" name="opened" domain="[('opening_status', 'in', ['StoreOpen', 'Operational'])]"/>
+                <filter string="Closed Overtime" name="overtime" domain="[('closing_status', '=', 'ClosedOvertime')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Branch" name="group_branch" context="{'group_by': 'branch_id'}"/>
+                    <filter string="Inspection Date" name="group_date" context="{'group_by': 'record_date:day'}"/>
+                    <filter string="Opening Status" name="group_opening_status" context="{'group_by': 'opening_status'}"/>
+                    <filter string="Closing Status" name="group_closing_status" context="{'group_by': 'closing_status'}"/>
+                </group>
+                <searchpanel>
+                    <field name="branch_id" icon="fa-building" enable_counters="1"/>
+                    <field name="opening_status" icon="fa-door-open" enable_counters="1"/>
+                </searchpanel>
+            </search>
         </field>
     </record>
 
-    <record id="action_brocode_readiness" model="ir.actions.act_window">
-        <field name="name">Kesiapan Toko</field>
-        <field name="res_model">brocode.store_readiness</field>
-        <field name="view_mode">tree,form</field>
+    <record id="brocode_store_readiness_action" model="ir.actions.act_window">
+        <field name="name">Store Readiness Checklists</field>
+        <field name="res_model">brocode.store.readiness</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="brocode_store_readiness_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record daily branch opening and closing inspections</p>
+        </field>
     </record>
 </odoo>
