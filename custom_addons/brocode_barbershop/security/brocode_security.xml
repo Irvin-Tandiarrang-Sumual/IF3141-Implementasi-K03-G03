@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_brocode_reservation_branch_staff" model="ir.rule">
+        <field name="name">Brocode Reservation: Branch Staff Isolation</field>
+        <field name="model_id" ref="model_brocode_reservation"/>
+        <field name="domain_force">['|', ('branch_id', '=', False), ('branch_id', '=', user.branch_id.id)]</field>
+        <field name="groups" eval="[(4, ref('group_brocode_cashier')), (4, ref('group_brocode_barber'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_brocode_reservation_manager" model="ir.rule">
+        <field name="name">Brocode Reservation: Management Full Access</field>
+        <field name="model_id" ref="model_brocode_reservation"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_brocode_gm')), (4, ref('group_brocode_owner'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_brocode_store_readiness_branch_staff" model="ir.rule">
+        <field name="name">Brocode Store Readiness: Branch Staff Isolation</field>
+        <field name="model_id" ref="model_brocode_store_readiness"/>
+        <field name="domain_force">['|', ('branch_id', '=', False), ('branch_id', '=', user.branch_id.id)]</field>
+        <field name="groups" eval="[(4, ref('group_brocode_cashier'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_brocode_store_readiness_manager" model="ir.rule">
+        <field name="name">Brocode Store Readiness: Management Full Access</field>
+        <field name="model_id" ref="model_brocode_store_readiness"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_brocode_gm')), (4, ref('group_brocode_owner'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_brocode_expense_branch_staff" model="ir.rule">
+        <field name="name">Brocode Expense: Branch Staff Own Claims</field>
+        <field name="model_id" ref="model_brocode_expense_claim"/>
+        <field name="domain_force">['|', ('branch_id', '=', False), ('branch_id', '=', user.branch_id.id)]</field>
+        <field name="groups" eval="[(4, ref('group_brocode_cashier'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_brocode_expense_finance" model="ir.rule">
+        <field name="name">Brocode Expense: Finance &amp; Executive All Branches</field>
+        <field name="model_id" ref="model_brocode_expense_claim"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_brocode_finance')), (4, ref('group_brocode_gm')), (4, ref('group_brocode_owner'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="rule_brocode_procurement_branch_staff" model="ir.rule">
+        <field name="name">Brocode Procurement: Branch Staff Isolation</field>
+        <field name="model_id" ref="model_brocode_procurement_po"/>
+        <field name="domain_force">['|', ('branch_id', '=', False), ('branch_id', '=', user.branch_id.id)]</field>
+        <field name="groups" eval="[(4, ref('group_brocode_cashier'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_brocode_procurement_manager" model="ir.rule">
+        <field name="name">Brocode Procurement: Management All Branches</field>
+        <field name="model_id" ref="model_brocode_procurement_po"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_brocode_gm')), (4, ref('group_brocode_owner'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_brocode_reservation_customer" model="ir.rule">
+        <field name="name">Brocode Reservation: Customer Own Bookings</field>
+        <field name="model_id" ref="model_brocode_reservation"/>
+        <field name="domain_force">[('customer_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_brocode_customer'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_brocode_customer_profile_customer" model="ir.rule">
+        <field name="name">Brocode Customer: Own Profile Only</field>
+        <field name="model_id" ref="model_brocode_customer"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_brocode_customer'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_brocode_audit_log_manager" model="ir.rule">
+        <field name="name">Brocode Audit Log: Management Full Read Access</field>
+        <field name="model_id" ref="model_brocode_audit_log"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_brocode_gm')), (4, ref('group_brocode_owner'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="rule_brocode_audit_log_branch_staff" model="ir.rule">
+        <field name="name">Brocode Audit Log: Branch Staff Read Access</field>
+        <field name="model_id" ref="model_brocode_audit_log"/>
+        <field name="domain_force">['|', ('branch_id', '=', False), ('branch_id', '=', user.branch_id.id)]</field>
+        <field name="groups" eval="[(4, ref('group_brocode_cashier'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>

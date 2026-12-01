@@ -1,0 +1,950 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="branch_jatinangor" model="brocode.branch">
+        <field name="name">Brocode Jatinangor</field>
+        <field name="code">BR-JTG</field>
+        <field name="address">Jl. Raya Jatinangor No. 120, Sumedang</field>
+        <field name="phone_number">+62 811-2233-4455</field>
+        <field name="seating_capacity">5</field>
+        <field name="min_barber_quota">4</field>
+        <field name="operating_hours">10:00 - 21:00 WIB</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="branch_dipatiukur" model="brocode.branch">
+        <field name="name">Brocode Dipatiukur</field>
+        <field name="code">BR-DU</field>
+        <field name="address">Jl. Dipati Ukur No. 88, Bandung</field>
+        <field name="phone_number">+62 811-3344-5566</field>
+        <field name="seating_capacity">6</field>
+        <field name="min_barber_quota">4</field>
+        <field name="operating_hours">10:00 - 21:00 WIB</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="branch_dago_pakar" model="brocode.branch">
+        <field name="name">Brocode Dago Pakar</field>
+        <field name="code">BR-DGP</field>
+        <field name="address">Jl. Dago Pakar Permai No. 45, Bandung</field>
+        <field name="phone_number">+62 811-4455-6677</field>
+        <field name="seating_capacity">4</field>
+        <field name="min_barber_quota">4</field>
+        <field name="operating_hours">10:00 - 21:00 WIB</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="service_gentleman_cut" model="brocode.service">
+        <field name="name">Gentleman Cut &amp; Styling</field>
+        <field name="duration_minutes">45</field>
+        <field name="price">60000.0</field>
+        <field name="description">Signature haircut, hair wash, head massage, hot towel, and pomade styling.</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="service_beard_shave" model="brocode.service">
+        <field name="name">Hot Towel Shave</field>
+        <field name="duration_minutes">30</field>
+        <field name="price">35000.0</field>
+        <field name="description">Classic straight-razor shave with warm shaving cream and soothing aftershave.</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="service_full_treatment" model="brocode.service">
+        <field name="name">Brocode Full Treatment Package</field>
+        <field name="duration_minutes">75</field>
+        <field name="price">95000.0</field>
+        <field name="description">Complete haircut, beard grooming, exfoliating facial massage, and hair tonic application.</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="service_hair_tonic" model="brocode.service">
+        <field name="name">Hair Tonic Special Cooling</field>
+        <field name="duration_minutes">15</field>
+        <field name="price">15000.0</field>
+        <field name="description">Scalp revitalizing massage with cooling menthol ginseng tonic application.</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="service_hair_color" model="brocode.service">
+        <field name="name">Hair Coloring &amp; Bleaching</field>
+        <field name="duration_minutes">90</field>
+        <field name="price">120000.0</field>
+        <field name="description">Professional hair coloring, ash grey/blonde bleaching, and deep conditioning treatment.</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="service_beard_trim" model="brocode.service">
+        <field name="name">Beard Trim &amp; Royal Grooming</field>
+        <field name="duration_minutes">30</field>
+        <field name="price">45000.0</field>
+        <field name="description">Moustache and beard scissoring, contour shaping, hot towel and nourishing beard oil.</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="item_pomade" model="brocode.inventory.item">
+        <field name="name">Brocode Water-Based Pomade 100g</field>
+        <field name="sku">INV-POM-01</field>
+        <field name="category">hair_care</field>
+        <field name="unit">can</field>
+        <field name="current_stock">35</field>
+        <field name="min_stock">10</field>
+        <field name="estimated_price">45000.0</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="item_hair_tonic" model="brocode.inventory.item">
+        <field name="name">Ginseng Scalp Tonic 250ml</field>
+        <field name="sku">INV-TON-01</field>
+        <field name="category">hair_care</field>
+        <field name="unit">bottle</field>
+        <field name="current_stock">20</field>
+        <field name="min_stock">8</field>
+        <field name="estimated_price">35000.0</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="item_shampoo" model="brocode.inventory.item">
+        <field name="name">Anti-Dandruff Menthol Shampoo 1L</field>
+        <field name="sku">INV-SHM-01</field>
+        <field name="category">hair_care</field>
+        <field name="unit">bottle</field>
+        <field name="current_stock">15</field>
+        <field name="min_stock">6</field>
+        <field name="estimated_price">55000.0</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="item_razor_blades" model="brocode.inventory.item">
+        <field name="name">Platinum Double Edge Razor Blades (100 pcs)</field>
+        <field name="sku">INV-BLD-01</field>
+        <field name="category">shaving_tool</field>
+        <field name="unit">box</field>
+        <field name="current_stock">40</field>
+        <field name="min_stock">15</field>
+        <field name="estimated_price">25000.0</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="item_disinfectant" model="brocode.inventory.item">
+        <field name="name">Disinfectant Spray &amp; Sterilizer Fluid 500ml</field>
+        <field name="sku">INV-DIS-01</field>
+        <field name="category">sanitation</field>
+        <field name="unit">bottle</field>
+        <field name="current_stock">25</field>
+        <field name="min_stock">5</field>
+        <field name="estimated_price">40000.0</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="item_neck_paper" model="brocode.inventory.item">
+        <field name="name">Barber Disposable Neck Paper (5 Rolls)</field>
+        <field name="sku">INV-NCK-01</field>
+        <field name="category">store_supply</field>
+        <field name="unit">roll</field>
+        <field name="current_stock">50</field>
+        <field name="min_stock">20</field>
+        <field name="estimated_price">15000.0</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="item_shaving_cream" model="brocode.inventory.item">
+        <field name="name">Menthol Shaving Foam 300ml</field>
+        <field name="sku">INV-CRM-01</field>
+        <field name="category">shaving_tool</field>
+        <field name="unit">can</field>
+        <field name="current_stock">30</field>
+        <field name="min_stock">10</field>
+        <field name="estimated_price">30000.0</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="user_gm" model="res.users">
+        <field name="name">Hendra Wijaya (General Manager)</field>
+        <field name="login">gm@brocode.id</field>
+        <field name="email">hendra.gm@brocode.id</field>
+        <field name="role">general_manager</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_gm'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_hendra_gm" model="res.users">
+        <field name="name">Hendra Wijaya (General Manager)</field>
+        <field name="login">hendra.gm@brocode.id</field>
+        <field name="email">hendra.gm@brocode.id</field>
+        <field name="role">general_manager</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_gm'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_hendra_gm_alias" model="res.users">
+        <field name="name">Hendra Wijaya (General Manager - Username)</field>
+        <field name="login">hendra_gm</field>
+        <field name="email">hendra.gm@brocode.id</field>
+        <field name="role">general_manager</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_gm'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_hr_manager" model="res.users">
+        <field name="name">Bambang Soedirgo (Manager HR)</field>
+        <field name="login">hr@brocode.id</field>
+        <field name="email">bambang.hr@brocode.id</field>
+        <field name="role">hr_manager</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_hr'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_bambang_hr" model="res.users">
+        <field name="name">Bambang Soedirgo (Manager HR)</field>
+        <field name="login">bambang.hr@brocode.id</field>
+        <field name="email">bambang.hr@brocode.id</field>
+        <field name="role">hr_manager</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_hr'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_bambang_hr_alias" model="res.users">
+        <field name="name">Bambang Soedirgo (Manager HR - Username)</field>
+        <field name="login">bambang_hr</field>
+        <field name="email">bambang.hr@brocode.id</field>
+        <field name="role">hr_manager</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_hr'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_finance" model="res.users">
+        <field name="name">Citra Dewi (Finance Officer)</field>
+        <field name="login">finance@brocode.id</field>
+        <field name="email">citra.finance@brocode.id</field>
+        <field name="role">finance</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_finance'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_citra_finance" model="res.users">
+        <field name="name">Citra Dewi (Finance Officer)</field>
+        <field name="login">citra.finance@brocode.id</field>
+        <field name="email">citra.finance@brocode.id</field>
+        <field name="role">finance</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_finance'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_citra_finance_alias" model="res.users">
+        <field name="name">Citra Dewi (Finance Officer - Username)</field>
+        <field name="login">citra_finance</field>
+        <field name="email">citra.finance@brocode.id</field>
+        <field name="role">finance</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_finance'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_owner" model="res.users">
+        <field name="name">Ahmad Fauzi (Owner)</field>
+        <field name="login">owner@brocode.id</field>
+        <field name="email">ahmad.fauzi@brocode.id</field>
+        <field name="role">owner</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_owner'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_ahmad_owner" model="res.users">
+        <field name="name">Ahmad Fauzi (Owner)</field>
+        <field name="login">ahmad.fauzi@brocode.id</field>
+        <field name="email">ahmad.fauzi@brocode.id</field>
+        <field name="role">owner</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_owner'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_ahmad_owner_alias" model="res.users">
+        <field name="name">Ahmad Fauzi (Owner - Username)</field>
+        <field name="login">owner_ahmad</field>
+        <field name="email">ahmad.fauzi@brocode.id</field>
+        <field name="role">owner</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_owner'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_cashier_jtg" model="res.users">
+        <field name="name">Rian Hidayat (Kasir Jatinangor)</field>
+        <field name="login">cashier.jtg@brocode.id</field>
+        <field name="email">rian.hidayat@brocode.id</field>
+        <field name="role">head_cashier</field>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_cashier'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_rian_cashier" model="res.users">
+        <field name="name">Rian Hidayat (Kasir Jatinangor)</field>
+        <field name="login">rian.hidayat@brocode.id</field>
+        <field name="email">rian.hidayat@brocode.id</field>
+        <field name="role">head_cashier</field>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_cashier'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_rian_cashier_alias" model="res.users">
+        <field name="name">Rian Hidayat (Kasir Jatinangor - Username)</field>
+        <field name="login">kasir_jatinangor_01</field>
+        <field name="email">rian.hidayat@brocode.id</field>
+        <field name="role">head_cashier</field>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_cashier'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_cashier_du" model="res.users">
+        <field name="name">Rina (Head Cashier Dipatiukur)</field>
+        <field name="login">cashier.du@brocode.id</field>
+        <field name="email">cashier.du@brocode.id</field>
+        <field name="role">head_cashier</field>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_cashier'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_rina_cashier" model="res.users">
+        <field name="name">Rina (Kasir Dipatiukur)</field>
+        <field name="login">rina.cashier@brocode.id</field>
+        <field name="email">rina.cashier@brocode.id</field>
+        <field name="role">head_cashier</field>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_cashier'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_rina_cashier_alias" model="res.users">
+        <field name="name">Rina (Kasir Dipatiukur - Username)</field>
+        <field name="login">rina_cashier</field>
+        <field name="email">rina.cashier@brocode.id</field>
+        <field name="role">head_cashier</field>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_cashier'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_cashier_dgp" model="res.users">
+        <field name="name">Head Cashier Dago Pakar</field>
+        <field name="login">cashier.dgp@brocode.id</field>
+        <field name="email">cashier.dgp@brocode.id</field>
+        <field name="role">head_cashier</field>
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_cashier'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_barber_ahmad" model="res.users">
+        <field name="name">Ahmad Fadillah</field>
+        <field name="login">barber.ahmad@brocode.id</field>
+        <field name="email">barber.ahmad@brocode.id</field>
+        <field name="role">barber</field>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_barber'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_barber_budi" model="res.users">
+        <field name="name">Budi Santoso</field>
+        <field name="login">barber.budi@brocode.id</field>
+        <field name="email">barber.budi@brocode.id</field>
+        <field name="role">barber</field>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_barber'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_barber_cecep" model="res.users">
+        <field name="name">Cecep Hidayat</field>
+        <field name="login">barber.cecep@brocode.id</field>
+        <field name="email">barber.cecep@brocode.id</field>
+        <field name="role">barber</field>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_barber'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_barber_dedi" model="res.users">
+        <field name="name">Dedi Kurniawan</field>
+        <field name="login">barber.dedi@brocode.id</field>
+        <field name="email">barber.dedi@brocode.id</field>
+        <field name="role">barber</field>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_barber'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_barber_eko" model="res.users">
+        <field name="name">Eko Prasetyo</field>
+        <field name="login">barber.eko@brocode.id</field>
+        <field name="email">barber.eko@brocode.id</field>
+        <field name="role">barber</field>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_barber'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_barber_fajar" model="res.users">
+        <field name="name">Fajar Nugraha</field>
+        <field name="login">barber.fajar@brocode.id</field>
+        <field name="email">barber.fajar@brocode.id</field>
+        <field name="role">barber</field>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_barber'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_barber_gilang" model="res.users">
+        <field name="name">Gilang Ramadhan</field>
+        <field name="login">barber.gilang@brocode.id</field>
+        <field name="email">barber.gilang@brocode.id</field>
+        <field name="role">barber</field>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_barber'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_barber_hendra" model="res.users">
+        <field name="name">Hendra Wijaya</field>
+        <field name="login">barber.hendra@brocode.id</field>
+        <field name="email">barber.hendra@brocode.id</field>
+        <field name="role">barber</field>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_barber'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_barber_ian" model="res.users">
+        <field name="name">Ian Gunawan</field>
+        <field name="login">barber.ian@brocode.id</field>
+        <field name="email">barber.ian@brocode.id</field>
+        <field name="role">barber</field>
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_barber'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_barber_joko" model="res.users">
+        <field name="name">Joko Susilo</field>
+        <field name="login">barber.joko@brocode.id</field>
+        <field name="email">barber.joko@brocode.id</field>
+        <field name="role">barber</field>
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_barber'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_barber_kevin" model="res.users">
+        <field name="name">Kevin Tan</field>
+        <field name="login">barber.kevin@brocode.id</field>
+        <field name="email">barber.kevin@brocode.id</field>
+        <field name="role">barber</field>
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_barber'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="user_barber_lukman" model="res.users">
+        <field name="name">Lukman Hakim</field>
+        <field name="login">barber.lukman@brocode.id</field>
+        <field name="email">barber.lukman@brocode.id</field>
+        <field name="role">barber</field>
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_barber'))]"/>
+        <field name="password">brocode123</field>
+    </record>
+
+    <record id="barber_ahmad" model="brocode.barber">
+        <field name="name">Ahmad Fadillah</field>
+        <field name="user_id" ref="user_barber_ahmad"/>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="specialization">fade</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="barber_budi" model="brocode.barber">
+        <field name="name">Budi Santoso</field>
+        <field name="user_id" ref="user_barber_budi"/>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="specialization">classic</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="barber_cecep" model="brocode.barber">
+        <field name="name">Cecep Hidayat</field>
+        <field name="user_id" ref="user_barber_cecep"/>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="specialization">beard</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="barber_dedi" model="brocode.barber">
+        <field name="name">Dedi Kurniawan</field>
+        <field name="user_id" ref="user_barber_dedi"/>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="specialization">treatment</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="barber_eko" model="brocode.barber">
+        <field name="name">Eko Prasetyo</field>
+        <field name="user_id" ref="user_barber_eko"/>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="specialization">classic</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="barber_fajar" model="brocode.barber">
+        <field name="name">Fajar Nugraha</field>
+        <field name="user_id" ref="user_barber_fajar"/>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="specialization">fade</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="barber_gilang" model="brocode.barber">
+        <field name="name">Gilang Ramadhan</field>
+        <field name="user_id" ref="user_barber_gilang"/>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="specialization">beard</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="barber_hendra" model="brocode.barber">
+        <field name="name">Hendra Wijaya</field>
+        <field name="user_id" ref="user_barber_hendra"/>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="specialization">treatment</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="barber_ian" model="brocode.barber">
+        <field name="name">Ian Gunawan</field>
+        <field name="user_id" ref="user_barber_ian"/>
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="specialization">classic</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="barber_joko" model="brocode.barber">
+        <field name="name">Joko Susilo</field>
+        <field name="user_id" ref="user_barber_joko"/>
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="specialization">fade</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="barber_kevin" model="brocode.barber">
+        <field name="name">Kevin Tan</field>
+        <field name="user_id" ref="user_barber_kevin"/>
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="specialization">treatment</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="barber_lukman" model="brocode.barber">
+        <field name="name">Lukman Hakim</field>
+        <field name="user_id" ref="user_barber_lukman"/>
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="specialization">beard</field>
+        <field name="is_active">True</field>
+    </record>
+
+    <record id="schedule_ahmad_shift" model="brocode.barber.schedule">
+        <field name="barber_id" ref="barber_ahmad"/>
+        <field name="schedule_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="start_time">10.0</field>
+        <field name="end_time">18.0</field>
+        <field name="availability_status">available</field>
+    </record>
+
+    <record id="schedule_budi_shift" model="brocode.barber.schedule">
+        <field name="barber_id" ref="barber_budi"/>
+        <field name="schedule_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="start_time">13.0</field>
+        <field name="end_time">21.0</field>
+        <field name="availability_status">available</field>
+    </record>
+
+    <record id="schedule_cecep_shift" model="brocode.barber.schedule">
+        <field name="barber_id" ref="barber_cecep"/>
+        <field name="schedule_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="start_time">10.0</field>
+        <field name="end_time">18.0</field>
+        <field name="availability_status">available</field>
+    </record>
+
+    <record id="schedule_dedi_shift" model="brocode.barber.schedule">
+        <field name="barber_id" ref="barber_dedi"/>
+        <field name="schedule_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="start_time">13.0</field>
+        <field name="end_time">21.0</field>
+        <field name="availability_status">available</field>
+    </record>
+
+    <record id="schedule_eko_shift" model="brocode.barber.schedule">
+        <field name="barber_id" ref="barber_eko"/>
+        <field name="schedule_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="start_time">10.0</field>
+        <field name="end_time">18.0</field>
+        <field name="availability_status">available</field>
+    </record>
+
+    <record id="schedule_fajar_shift" model="brocode.barber.schedule">
+        <field name="barber_id" ref="barber_fajar"/>
+        <field name="schedule_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="start_time">13.0</field>
+        <field name="end_time">21.0</field>
+        <field name="availability_status">available</field>
+    </record>
+
+    <record id="schedule_gilang_shift" model="brocode.barber.schedule">
+        <field name="barber_id" ref="barber_gilang"/>
+        <field name="schedule_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="start_time">10.0</field>
+        <field name="end_time">18.0</field>
+        <field name="availability_status">available</field>
+    </record>
+
+    <record id="schedule_hendra_shift" model="brocode.barber.schedule">
+        <field name="barber_id" ref="barber_hendra"/>
+        <field name="schedule_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="start_time">13.0</field>
+        <field name="end_time">21.0</field>
+        <field name="availability_status">available</field>
+    </record>
+
+    <record id="schedule_ian_shift" model="brocode.barber.schedule">
+        <field name="barber_id" ref="barber_ian"/>
+        <field name="schedule_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="start_time">10.0</field>
+        <field name="end_time">18.0</field>
+        <field name="availability_status">available</field>
+    </record>
+
+    <record id="schedule_joko_shift" model="brocode.barber.schedule">
+        <field name="barber_id" ref="barber_joko"/>
+        <field name="schedule_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="start_time">13.0</field>
+        <field name="end_time">21.0</field>
+        <field name="availability_status">available</field>
+    </record>
+
+    <record id="schedule_kevin_shift" model="brocode.barber.schedule">
+        <field name="barber_id" ref="barber_kevin"/>
+        <field name="schedule_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="start_time">10.0</field>
+        <field name="end_time">18.0</field>
+        <field name="availability_status">available</field>
+    </record>
+
+    <record id="schedule_lukman_shift" model="brocode.barber.schedule">
+        <field name="barber_id" ref="barber_lukman"/>
+        <field name="schedule_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="start_time">13.0</field>
+        <field name="end_time">21.0</field>
+        <field name="availability_status">available</field>
+    </record>
+
+    <record id="user_customer_rizky" model="res.users">
+        <field name="name">Rizky Pratama (Pelanggan)</field>
+        <field name="login">pelanggan@brocode.id</field>
+        <field name="email">rizky@gmail.com</field>
+        <field name="role">customer</field>
+        <field name="password">brocode123</field>
+        <field name="groups_id" eval="[(4, ref('base.group_user')), (4, ref('brocode_barbershop.group_brocode_customer'))]"/>
+    </record>
+
+    <record id="user_customer_rizky_alias" model="res.users">
+        <field name="name">Rizky Pratama (Pelanggan - Email)</field>
+        <field name="login">rizky.pratama@gmail.com</field>
+        <field name="email">rizky@gmail.com</field>
+        <field name="role">customer</field>
+        <field name="password">brocode123</field>
+        <field name="groups_id" eval="[(4, ref('base.group_user')), (4, ref('brocode_barbershop.group_brocode_customer'))]"/>
+    </record>
+
+    <record id="customer_rizky" model="brocode.customer">
+        <field name="name">Rizky Pratama</field>
+        <field name="phone_number">081234567890</field>
+        <field name="email">rizky@gmail.com</field>
+        <field name="user_id" ref="user_customer_rizky"/>
+        <field name="preferred_barber_id" ref="barber_ahmad"/>
+        <field name="style_preferences">Skin fade low cut, water-based pomade, sensitive scalp</field>
+    </record>
+
+    <record id="customer_farhan" model="brocode.customer">
+        <field name="name">Farhan Maulana</field>
+        <field name="phone_number">081987654321</field>
+        <field name="email">farhan@gmail.com</field>
+        <field name="preferred_barber_id" ref="barber_eko"/>
+        <field name="style_preferences">Classic side part, matte clay pomade, clean neckline</field>
+    </record>
+
+    <record id="customer_dimas" model="brocode.customer">
+        <field name="name">Dimas Aditya</field>
+        <field name="phone_number">082112345678</field>
+        <field name="email">dimas@gmail.com</field>
+        <field name="preferred_barber_id" ref="barber_ian"/>
+        <field name="style_preferences">Textured crop haircut, light pomade, hot towel finish</field>
+    </record>
+
+    <record id="reservation_demo_1" model="brocode.reservation">
+        <field name="customer_id" ref="customer_rizky"/>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="barber_id" ref="barber_ahmad"/>
+        <field name="service_id" ref="service_gentleman_cut"/>
+        <field name="service_time" eval="(datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d 14:00:00')"/>
+        <field name="total_price">60000.0</field>
+        <field name="reservation_status">Confirmed</field>
+    </record>
+
+    <record id="readiness_demo_jtg" model="brocode.store.readiness">
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="staff_user_id" ref="user_cashier_jtg"/>
+        <field name="record_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="opening_time">9.5</field>
+        <field name="opening_status">StoreOpen</field>
+        <field name="checklist_cleanliness">True</field>
+        <field name="checklist_sterilization">True</field>
+        <field name="checklist_cash_register">True</field>
+    </record>
+
+    <record id="po_demo_1" model="brocode.procurement.po">
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="requested_by" ref="user_cashier_jtg"/>
+        <field name="submission_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="po_status">Submitted</field>
+    </record>
+
+    <record id="po_line_demo_1" model="brocode.procurement.line">
+        <field name="po_id" ref="po_demo_1"/>
+        <field name="item_id" ref="item_pomade"/>
+        <field name="quantity">10</field>
+        <field name="unit_price">45000.0</field>
+    </record>
+
+    <record id="po_line_demo_2" model="brocode.procurement.line">
+        <field name="po_id" ref="po_demo_1"/>
+        <field name="item_id" ref="item_shampoo"/>
+        <field name="quantity">5</field>
+        <field name="unit_price">55000.0</field>
+    </record>
+
+    <record id="expense_demo_1" model="brocode.expense.claim">
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="submitted_by" ref="user_cashier_jtg"/>
+        <field name="category">cashier_operational</field>
+        <field name="amount">75000.0</field>
+        <field name="expense_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="claim_status">Submitted</field>
+    </record>
+
+    <record id="meeting_demo_1" model="brocode.meeting.agenda">
+        <field name="title">Monthly Operational Review &amp; Strategy Meeting</field>
+        <field name="meeting_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="attendees">Owner, GM, HR Manager, Finance, Head of Cashiers</field>
+        <field name="summary">Evaluated branch service quality, minimum barber quota compliance, and monthly budget allocation.</field>
+        <field name="status">completed</field>
+    </record>
+
+    <record id="action_item_demo_1" model="brocode.action.item">
+        <field name="meeting_id" ref="meeting_demo_1"/>
+        <field name="assigned_to" ref="user_hr_manager"/>
+        <field name="task_description">Conduct recruitment interview for 2 replacement barbers at Dipatiukur branch.</field>
+        <field name="deadline" eval="(datetime.now() + timedelta(days=7)).strftime('%Y-%m-%d')"/>
+        <field name="status">InProgress</field>
+    </record>
+
+    <record id="action_item_demo_2" model="brocode.action.item">
+        <field name="meeting_id" ref="meeting_demo_1"/>
+        <field name="assigned_to" ref="user_finance"/>
+        <field name="task_description">Audit petty cash vouchers and finalize Q4 operational budget report.</field>
+        <field name="deadline" eval="(datetime.now() + timedelta(days=5)).strftime('%Y-%m-%d')"/>
+        <field name="status">Assigned</field>
+    </record>
+    <record id="readiness_demo_du" model="brocode.store.readiness">
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="staff_user_id" ref="user_cashier_du"/>
+        <field name="record_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="opening_time">9.25</field>
+        <field name="opening_status">StoreOpen</field>
+        <field name="checklist_cleanliness">True</field>
+        <field name="checklist_sterilization">True</field>
+        <field name="checklist_cash_register">True</field>
+    </record>
+
+    <record id="readiness_demo_dgp" model="brocode.store.readiness">
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="staff_user_id" ref="user_cashier_dgp"/>
+        <field name="record_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="opening_time">9.5</field>
+        <field name="opening_status">StoreOpen</field>
+        <field name="checklist_cleanliness">True</field>
+        <field name="checklist_sterilization">True</field>
+        <field name="checklist_cash_register">True</field>
+    </record>
+
+    <record id="reservation_demo_du_1" model="brocode.reservation">
+        <field name="customer_id" ref="customer_dimas"/>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="barber_id" ref="barber_eko"/>
+        <field name="service_id" ref="service_gentleman_cut"/>
+        <field name="service_time" eval="(datetime.now() + timedelta(days=1, hours=2)).strftime('%Y-%m-%d %H:00:00')"/>
+        <field name="total_price">60000.0</field>
+        <field name="reservation_status">Confirmed</field>
+    </record>
+
+    <record id="reservation_demo_du_2" model="brocode.reservation">
+        <field name="customer_id" ref="customer_farhan"/>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="barber_id" ref="barber_fajar"/>
+        <field name="service_id" ref="service_full_treatment"/>
+        <field name="service_time" eval="(datetime.now() - timedelta(days=1)).strftime('%Y-%m-%d 15:00:00')"/>
+        <field name="total_price">95000.0</field>
+        <field name="reservation_status">Completed</field>
+    </record>
+
+    <record id="reservation_demo_dgp_1" model="brocode.reservation">
+        <field name="customer_id" ref="customer_rizky"/>
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="barber_id" ref="barber_ian"/>
+        <field name="service_id" ref="service_beard_shave"/>
+        <field name="service_time" eval="datetime.now().strftime('%Y-%m-%d 14:00:00')"/>
+        <field name="total_price">35000.0</field>
+        <field name="reservation_status">InService</field>
+    </record>
+
+    <record id="reservation_demo_jtg_2" model="brocode.reservation">
+        <field name="customer_id" ref="customer_dimas"/>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="barber_id" ref="barber_ahmad"/>
+        <field name="service_id" ref="service_gentleman_cut"/>
+        <field name="service_time" eval="(datetime.now() + timedelta(days=2)).strftime('%Y-%m-%d 16:00:00')"/>
+        <field name="total_price">60000.0</field>
+        <field name="reservation_status">Rescheduled</field>
+        <field name="reschedule_count">1</field>
+    </record>
+
+    <record id="reservation_demo_jtg_3" model="brocode.reservation">
+        <field name="customer_id" ref="customer_farhan"/>
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="barber_id" ref="barber_budi"/>
+        <field name="service_id" ref="service_hair_tonic"/>
+        <field name="service_time" eval="(datetime.now() + timedelta(days=1, hours=4)).strftime('%Y-%m-%d %H:00:00')"/>
+        <field name="total_price">15000.0</field>
+        <field name="reservation_status">Cancelled</field>
+        <field name="cancellation_reason">Ada urusan mendadak ke luar kota</field>
+    </record>
+
+    <record id="po_demo_2" model="brocode.procurement.po">
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="requested_by" ref="user_cashier_du"/>
+        <field name="approved_by" ref="user_gm"/>
+        <field name="submission_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="po_status">Approved</field>
+    </record>
+
+    <record id="po_line_demo_3" model="brocode.procurement.line">
+        <field name="po_id" ref="po_demo_2"/>
+        <field name="item_id" ref="item_disinfectant"/>
+        <field name="quantity">10</field>
+        <field name="unit_price">40000.0</field>
+    </record>
+
+    <record id="po_line_demo_4" model="brocode.procurement.line">
+        <field name="po_id" ref="po_demo_2"/>
+        <field name="item_id" ref="item_neck_paper"/>
+        <field name="quantity">20</field>
+        <field name="unit_price">15000.0</field>
+    </record>
+
+    <record id="po_demo_3" model="brocode.procurement.po">
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="requested_by" ref="user_cashier_dgp"/>
+        <field name="approved_by" ref="user_gm"/>
+        <field name="submission_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="po_status">Received</field>
+    </record>
+
+    <record id="po_line_demo_5" model="brocode.procurement.line">
+        <field name="po_id" ref="po_demo_3"/>
+        <field name="item_id" ref="item_shaving_cream"/>
+        <field name="quantity">15</field>
+        <field name="unit_price">30000.0</field>
+    </record>
+
+    <record id="expense_demo_2" model="brocode.expense.claim">
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="submitted_by" ref="user_cashier_du"/>
+        <field name="category">meeting_refreshment</field>
+        <field name="amount">125000.0</field>
+        <field name="expense_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="claim_status">Approved</field>
+    </record>
+
+    <record id="expense_demo_3" model="brocode.expense.claim">
+        <field name="branch_id" ref="branch_dago_pakar"/>
+        <field name="submitted_by" ref="user_cashier_dgp"/>
+        <field name="category">facility_repair</field>
+        <field name="amount">210000.0</field>
+        <field name="expense_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="claim_status">Reimbursed</field>
+    </record>
+
+    <record id="expense_demo_4" model="brocode.expense.claim">
+        <field name="branch_id" ref="branch_jatinangor"/>
+        <field name="submitted_by" ref="user_cashier_jtg"/>
+        <field name="category">logistics</field>
+        <field name="amount">45000.0</field>
+        <field name="expense_date" eval="time.strftime('%Y-%m-%d')"/>
+        <field name="claim_status">RevisionNeeded</field>
+        <field name="revision_notes">Foto bukti kuitansi buram. Mohon unggah ulang foto yang jelas.</field>
+    </record>
+
+    <record id="meeting_demo_2" model="brocode.meeting.agenda">
+        <field name="title">Koordinasi Kesiapan Gerai &amp; Evaluasi Pelayanan</field>
+        <field name="meeting_date" eval="(datetime.now() + timedelta(days=3)).strftime('%Y-%m-%d')"/>
+        <field name="attendees">GM, Manager of HR, Head of Cashiers</field>
+        <field name="summary">Penyelarasan SOP sterilisasi perlengkapan dan pembukaan toko sebelum pukul 10.00 WIB.</field>
+        <field name="status">scheduled</field>
+    </record>
+
+    <record id="action_item_demo_3" model="brocode.action.item">
+        <field name="meeting_id" ref="meeting_demo_1"/>
+        <field name="assigned_to" ref="user_gm"/>
+        <field name="task_description">Pemeriksaan kelengkapan stok disinfektan dan silet steril di 3 cabang.</field>
+        <field name="deadline" eval="(datetime.now() + timedelta(days=2)).strftime('%Y-%m-%d')"/>
+        <field name="status">Done</field>
+        <field name="completion_notes">Seluruh cabang telah diverifikasi lengkap dan aman.</field>
+    </record>
+
+    <record id="action_item_demo_4" model="brocode.action.item">
+        <field name="meeting_id" ref="meeting_demo_1"/>
+        <field name="assigned_to" ref="user_finance"/>
+        <field name="task_description">Rekonsiliasi saldo kas kecil dan audit bukti nota pengeluaran cabang.</field>
+        <field name="deadline" eval="(datetime.now() + timedelta(days=4)).strftime('%Y-%m-%d')"/>
+        <field name="status">UnderReview</field>
+        <field name="completion_notes">Draf laporan rekonsiliasi kas telah selesai disusun.</field>
+    </record>
+
+    <record id="audit_log_demo_1" model="brocode.audit.log">
+        <field name="action_type">open_store</field>
+        <field name="model_name">brocode.store.readiness</field>
+        <field name="record_ref">Brocode Dipatiukur Opening</field>
+        <field name="details">Store opening checklist verified: cleanliness, sterilization, cash register.</field>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="user_id" ref="user_cashier_du"/>
+    </record>
+
+    <record id="audit_log_demo_2" model="brocode.audit.log">
+        <field name="action_type">approve_po</field>
+        <field name="model_name">brocode.procurement.po</field>
+        <field name="record_ref">PO-202410-002</field>
+        <field name="details">Purchase Order approved by General Manager for Branch Dipatiukur.</field>
+        <field name="branch_id" ref="branch_dipatiukur"/>
+        <field name="user_id" ref="user_gm"/>
+    </record>
+</odoo>

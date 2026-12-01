@@ -1,0 +1,25 @@
+{
+  "include": [
+    "custom_addons",
+    "scripts",
+    "stubs"
+  ],
+  "extraPaths": [
+    "stubs",
+    "custom_addons",
+    "custom_addons/brocode_barbershop"
+  ],
+  "typeCheckingMode": "basic",
+  "reportMissingImports": "none",
+  "reportMissingModuleSource": "none",
+  "reportAttributeAccessIssue": "none",
+  "reportOptionalMemberAccess": "none",
+  "reportGeneralTypeIssues": "none",
+  "reportArgumentType": "none",
+  "reportAssignmentType": "none",
+  "reportIndexIssues": "none",
+  "reportUnknownMemberType": "none",
+  "reportUnknownVariableType": "none",
+  "reportUnknownArgumentType": "none",
+  "reportPrivateUsage": "none"
+}

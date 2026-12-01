@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="brocode_customer_view_list" model="ir.ui.view">
+        <field name="name">brocode.customer.view.list</field>
+        <field name="model">brocode.customer</field>
+        <field name="arch" type="xml">
+            <list string="Customers">
+                <field name="name"/>
+                <field name="phone_number"/>
+                <field name="email"/>
+                <field name="preferred_barber_id"/>
+                <field name="total_visits" decoration-success="total_visits >= 5"/>
+                <field name="registered_at"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="brocode_customer_view_form" model="ir.ui.view">
+        <field name="name">brocode.customer.view.form</field>
+        <field name="model">brocode.customer</field>
+        <field name="arch" type="xml">
+            <form string="Customer Profile">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_reservations" type="object" class="oe_stat_button" icon="fa-calendar">
+                            <field name="total_visits" widget="statinfo" string="Visits"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" string="Customer Name"/>
+                        <h1><field name="name" placeholder="e.g. John Doe"/></h1>
+                    </div>
+                    <group>
+                        <group string="Contact Details">
+                            <field name="phone_number" placeholder="e.g. 081234567890"/>
+                            <field name="email" placeholder="e.g. customer@example.com"/>
+                        </group>
+                        <group string="Service Analytics">
+                            <field name="preferred_barber_id"/>
+                            <field name="total_visits" readonly="1"/>
+                            <field name="registered_at" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Style &amp; Cut Preferences">
+                        <field name="style_preferences" placeholder="e.g. Medium fade on sides, pompadour top, uses water-based pomade..."/>
+                    </group>
+                    <notebook>
+                        <page string="Reservation History" name="reservations">
+                            <field name="reservation_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="branch_id"/>
+                                    <field name="barber_id"/>
+                                    <field name="service_id"/>
+                                    <field name="service_time"/>
+                                    <field name="total_price"/>
+                                    <field name="reservation_status" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="brocode_customer_view_search" model="ir.ui.view">
+        <field name="name">brocode.customer.view.search</field>
+        <field name="model">brocode.customer</field>
+        <field name="arch" type="xml">
+            <search string="Search Customers">
+                <field name="name"/>
+                <field name="phone_number"/>
+                <field name="email"/>
+                <field name="preferred_barber_id"/>
+                <separator/>
+                <filter string="Loyal Customers (>= 5 Visits)" name="loyal" domain="[('total_visits', '>=', 5)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Preferred Barber" name="group_preferred_barber" context="{'group_by': 'preferred_barber_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="brocode_customer_action" model="ir.actions.act_window">
+        <field name="name">Customers</field>
+        <field name="res_model">brocode.customer</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="brocode_customer_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Register a new customer profile</p>
+        </field>
+    </record>
+</odoo>

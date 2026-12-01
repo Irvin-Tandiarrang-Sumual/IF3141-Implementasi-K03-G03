@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="brocode_procurement_po_view_list" model="ir.ui.view">
+        <field name="name">brocode.procurement.po.view.list</field>
+        <field name="model">brocode.procurement.po</field>
+        <field name="arch" type="xml">
+            <list string="Purchase Orders" decoration-info="po_status == 'Submitted'" decoration-warning="po_status == 'UnderReview'" decoration-success="po_status in ('Approved', 'Ordered', 'Received')" decoration-danger="po_status == 'Rejected'">
+                <field name="name"/>
+                <field name="branch_id"/>
+                <field name="requested_by"/>
+                <field name="submission_date"/>
+                <field name="total_budget" sum="Total Budget"/>
+                <field name="po_status" widget="badge" decoration-info="po_status == 'Submitted'" decoration-success="po_status in ('Approved', 'Received')" decoration-danger="po_status == 'Rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="brocode_procurement_po_view_graph" model="ir.ui.view">
+        <field name="name">brocode.procurement.po.view.graph</field>
+        <field name="model">brocode.procurement.po</field>
+        <field name="arch" type="xml">
+            <graph string="Procurement Budget by Branch" type="bar">
+                <field name="branch_id"/>
+                <field name="total_budget" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="brocode_procurement_po_view_pivot" model="ir.ui.view">
+        <field name="name">brocode.procurement.po.view.pivot</field>
+        <field name="model">brocode.procurement.po</field>
+        <field name="arch" type="xml">
+            <pivot string="Procurement Analysis">
+                <field name="branch_id" type="row"/>
+                <field name="submission_date" interval="month" type="col"/>
+                <field name="total_budget" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="brocode_procurement_po_view_form" model="ir.ui.view">
+        <field name="name">brocode.procurement.po.view.form</field>
+        <field name="model">brocode.procurement.po</field>
+        <field name="arch" type="xml">
+            <form string="Purchase Order">
+                <header>
+                    <button name="action_submit" type="object" string="Submit PO" class="btn-primary" invisible="po_status != 'DraftRequest'"/>
+                    <button name="action_review" type="object" string="Put Under Review" class="btn-secondary" invisible="po_status != 'Submitted'"/>
+                    <button name="action_approve" type="object" string="Approve PO" class="btn-success" invisible="po_status not in ('Submitted', 'UnderReview')"/>
+                    <button name="action_reject" type="object" string="Reject PO" class="btn-danger" invisible="po_status not in ('Submitted', 'UnderReview')"/>
+                    <button name="action_order" type="object" string="Mark Ordered" class="btn-info" invisible="po_status != 'Approved'"/>
+                    <button name="action_receive" type="object" string="Confirm Goods Receipt" class="btn-success" invisible="po_status not in ('Approved', 'Ordered')"/>
+                    <field name="po_status" widget="statusbar" statusbar_visible="DraftRequest,Submitted,Approved,Received"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Purchase Order"/>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Origin &amp; Requestor">
+                            <field name="branch_id" readonly="po_status != 'DraftRequest'"/>
+                            <field name="requested_by" readonly="po_status != 'DraftRequest'"/>
+                            <field name="submission_date" readonly="po_status != 'DraftRequest'"/>
+                        </group>
+                        <group string="Approval Details">
+                            <field name="approved_by" readonly="1"/>
+                            <field name="rejection_reason" invisible="po_status != 'Rejected'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Requested Items" name="items">
+                            <field name="line_ids" readonly="po_status not in ('DraftRequest', 'Submitted')">
+                                <list editable="bottom">
+                                    <field name="item_id"/>
+                                    <field name="quantity"/>
+                                    <field name="unit_price"/>
+                                    <field name="subtotal" sum="Total"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="total_budget"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="brocode_procurement_po_view_search" model="ir.ui.view">
+        <field name="name">brocode.procurement.po.view.search</field>
+        <field name="model">brocode.procurement.po</field>
+        <field name="arch" type="xml">
+            <search string="Search Purchase Orders">
+                <field name="name" string="PO Reference"/>
+                <field name="branch_id"/>
+                <field name="requested_by"/>
+                <separator/>
+                <filter string="Approved / Pending Receipt" name="approved" domain="[('po_status', 'in', ['Approved', 'Ordered'])]"/>
+                <filter string="Completed (Received)" name="received" domain="[('po_status', '=', 'Received')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Branch" name="group_branch" context="{'group_by': 'branch_id'}"/>
+                    <filter string="Status" name="group_status" context="{'group_by': 'po_status'}"/>
+                    <filter string="Submission Date" name="group_date" context="{'group_by': 'submission_date:month'}"/>
+                </group>
+                <searchpanel>
+                    <field name="branch_id" icon="fa-building" enable_counters="1"/>
+                    <field name="po_status" icon="fa-list-ol" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="brocode_procurement_po_action" model="ir.actions.act_window">
+        <field name="name">Purchase Orders</field>
+        <field name="res_model">brocode.procurement.po</field>
+        <field name="view_mode">list,graph,pivot,form</field>
+        <field name="search_view_id" ref="brocode_procurement_po_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Draft a new branch procurement order</p>
+        </field>
+    </record>
+</odoo>

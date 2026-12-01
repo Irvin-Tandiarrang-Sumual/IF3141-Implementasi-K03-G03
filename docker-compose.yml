@@ -1,20 +1,25 @@
 services:
   db:
     image: postgres:16-alpine
+    container_name: brocode_db
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:?isi dulu di .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi dulu di .env}
-      POSTGRES_DB: postgres # DB maintenance saja, DB aplikasi dibuat Odoo
-      ODOO_DB_NAME: ${ODOO_DB_NAME:-odoo_app} # dibaca skrip backup/restore di dalam container
+      POSTGRES_USER: ${POSTGRES_USER:-odoo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-odoo_password}
+      POSTGRES_DB: postgres
+      ODOO_DB_NAME: ${ODOO_DB_NAME:-odoo_app}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - odoo-db-data:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-odoo} -d postgres"]
       interval: 5s
       retries: 10
 
   web:
-    image: odoo:17
+    image: odoo:18
+    container_name: brocode_web
     depends_on:
       db:
         condition: service_healthy
@@ -22,13 +27,13 @@ services:
       - "${ODOO_PORT:-8069}:8069"
     environment:
       HOST: db
-      USER: ${POSTGRES_USER:?isi dulu di .env}
-      PASSWORD: ${POSTGRES_PASSWORD:?isi dulu di .env}
+      USER: ${POSTGRES_USER:-odoo}
+      PASSWORD: ${POSTGRES_PASSWORD:-odoo_password}
     volumes:
       - ./config:/etc/odoo
       - ./custom_addons:/mnt/extras-addons
       - odoo-web-data:/var/lib/odoo
-    command: odoo -d ${ODOO_DB_NAME:-odoo_app} --without-demo=all --dev=reload,xml
+    command: odoo -d ${ODOO_DB_NAME:-odoo_app} -i brocode_barbershop -u brocode_barbershop --without-demo=all --dev=reload,xml
 
 volumes:
   odoo-web-data:

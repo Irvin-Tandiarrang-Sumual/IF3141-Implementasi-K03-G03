@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="brocode_reservation_report_action" model="ir.actions.act_window">
+        <field name="name">Reservation Analytics</field>
+        <field name="res_model">brocode.reservation</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="context">{'search_default_confirmed': 1, 'search_default_completed': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Real-time visual analytics for customer reservations</p>
+        </field>
+    </record>
+
+    <record id="brocode_procurement_report_action" model="ir.actions.act_window">
+        <field name="name">Procurement Spend Analytics</field>
+        <field name="res_model">brocode.procurement.po</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Real-time procurement expenditure analysis</p>
+        </field>
+    </record>
+
+    <record id="brocode_expense_report_action" model="ir.actions.act_window">
+        <field name="name">Expense &amp; Cash Analytics</field>
+        <field name="res_model">brocode.expense.claim</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Real-time operational expense claims breakdown</p>
+        </field>
+    </record>
+</odoo>

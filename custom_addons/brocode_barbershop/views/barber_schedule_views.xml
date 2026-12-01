@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="brocode_barber_schedule_view_list" model="ir.ui.view">
+        <field name="name">brocode.barber.schedule.view.list</field>
+        <field name="model">brocode.barber.schedule</field>
+        <field name="arch" type="xml">
+            <list string="Barber Shifts">
+                <field name="schedule_date"/>
+                <field name="barber_id"/>
+                <field name="branch_id"/>
+                <field name="start_time" widget="float_time"/>
+                <field name="end_time" widget="float_time"/>
+                <field name="availability_status" widget="badge" decoration-success="availability_status == 'available'" decoration-danger="availability_status == 'booked'" decoration-muted="availability_status in ('off_duty', 'on_leave')"/>
+                <field name="impacted_reservations_count" string="Impacted" decoration-danger="impacted_reservations_count > 0"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="brocode_barber_schedule_view_calendar" model="ir.ui.view">
+        <field name="name">brocode.barber.schedule.view.calendar</field>
+        <field name="model">brocode.barber.schedule</field>
+        <field name="arch" type="xml">
+            <calendar string="Barber Rosters" date_start="schedule_date" color="barber_id" mode="month">
+                <field name="display_name"/>
+                <field name="availability_status"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="brocode_barber_schedule_view_form" model="ir.ui.view">
+        <field name="name">brocode.barber.schedule.view.form</field>
+        <field name="model">brocode.barber.schedule</field>
+        <field name="arch" type="xml">
+            <form string="Barber Shift Schedule">
+                <sheet>
+                    <group>
+                        <group string="Barber &amp; Location">
+                            <field name="barber_id"/>
+                            <field name="branch_id"/>
+                        </group>
+                        <group string="Shift Timing">
+                            <field name="schedule_date"/>
+                            <field name="start_time" widget="float_time"/>
+                            <field name="end_time" widget="float_time"/>
+                            <field name="availability_status"/>
+                        </group>
+                    </group>
+                    <group string="Leave &amp; Impact Management" invisible="availability_status in ('available', 'booked')">
+                        <field name="absence_reason" placeholder="e.g. Medical leave, emergency permission..."/>
+                        <field name="impacted_reservations_count" readonly="1"/>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="brocode_barber_schedule_view_search" model="ir.ui.view">
+        <field name="name">brocode.barber.schedule.view.search</field>
+        <field name="model">brocode.barber.schedule</field>
+        <field name="arch" type="xml">
+            <search string="Search Schedules">
+                <field name="barber_id"/>
+                <field name="branch_id"/>
+                <field name="schedule_date"/>
+                <separator/>
+                <filter string="Available Only" name="available" domain="[('availability_status', '=', 'available')]"/>
+                <filter string="On Leave / Absent" name="on_leave" domain="[('availability_status', 'in', ['off_duty', 'on_leave'])]"/>
+                <separator/>
+                <group expand="0" string="Group By">
+                    <filter string="Branch" name="group_branch" context="{'group_by': 'branch_id'}"/>
+                    <filter string="Barber" name="group_barber" context="{'group_by': 'barber_id'}"/>
+                    <filter string="Shift Date" name="group_date" context="{'group_by': 'schedule_date:day'}"/>
+                    <filter string="Status" name="group_status" context="{'group_by': 'availability_status'}"/>
+                </group>
+                <searchpanel>
+                    <field name="branch_id" icon="fa-building" enable_counters="1"/>
+                    <field name="availability_status" icon="fa-clock-o" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="brocode_barber_schedule_action" model="ir.actions.act_window">
+        <field name="name">Barber Schedules</field>
+        <field name="res_model">brocode.barber.schedule</field>
+        <field name="view_mode">list,calendar,form</field>
+        <field name="search_view_id" ref="brocode_barber_schedule_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan a new shift roster for your barbers</p>
+        </field>
+    </record>
+</odoo>

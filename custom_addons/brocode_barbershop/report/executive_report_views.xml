@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_brocode_executive_summary" model="ir.actions.report">
+        <field name="name">Executive Summary Report (PDF)</field>
+        <field name="model">brocode.branch</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">brocode_barbershop.report_executive_summary_template</field>
+        <field name="report_file">brocode_barbershop.report_executive_summary</field>
+        <field name="print_report_name">'Executive_Summary_' + object.code</field>
+        <field name="binding_model_id" ref="model_brocode_branch"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

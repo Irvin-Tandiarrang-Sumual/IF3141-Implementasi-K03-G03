@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_brocode_header">
+        <div class="row mb-4 pb-2 border-bottom">
+            <div class="col-8">
+                <h2 class="text-primary font-weight-bold">BROCODE BARBERSHOP</h2>
+                <h4><t t-esc="report_title or 'Executive Business &amp; Operations Performance Report'"/></h4>
+                <p class="text-muted mb-0">Branch: <strong><span t-field="o.name"/> (<span t-field="o.code"/>)</strong></p>
+                <p class="text-muted"><span t-field="o.address"/></p>
+            </div>
+            <div class="col-4 text-right">
+                <p class="mb-1"><strong>Printed On:</strong> <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/></p>
+                <p class="mb-1"><strong>Operating Hours:</strong> <span t-field="o.operating_hours"/></p>
+                <p class="mb-1"><strong>Seating Capacity:</strong> <span t-field="o.seating_capacity"/> Chairs</p>
+            </div>
+        </div>
+    </template>
+
+    <template id="report_brocode_signature_block">
+        <div class="row mt-5 pt-4">
+            <div class="col-6 text-center">
+                <p class="mb-5">Prepared By,<br/><strong>General Manager</strong></p>
+                <p>(___________________________)</p>
+            </div>
+            <div class="col-6 text-center">
+                <p class="mb-5">Approved &amp; Evaluated By,<br/><strong>Owner</strong></p>
+                <p>(___________________________)</p>
+            </div>
+        </div>
+    </template>
+
+    <template id="report_executive_summary_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: sans-serif; color: #212529;">
+                        <t t-call="brocode_barbershop.report_brocode_header">
+                            <t t-set="report_title" t-value="'Executive Business &amp; Operations Performance Report'"/>
+                        </t>
+
+                        <div class="row mb-4">
+                            <div class="col-3">
+                                <div class="card p-3 bg-light border">
+                                    <h6 class="text-muted text-uppercase mb-1">Completed Visits</h6>
+                                    <h3 class="mb-0 text-primary"><span t-esc="o.get_completed_reservations_count()"/></h3>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="card p-3 bg-light border">
+                                    <h6 class="text-muted text-uppercase mb-1">Total Service Revenue</h6>
+                                    <h3 class="mb-0 text-success">IDR <span t-esc="'{0:,.2f}'.format(o.get_branch_revenue())"/></h3>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="card p-3 bg-light border">
+                                    <h6 class="text-muted text-uppercase mb-1">Procurement Spend</h6>
+                                    <h3 class="mb-0 text-warning">IDR <span t-esc="'{0:,.2f}'.format(o.get_total_procurement())"/></h3>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="card p-3 bg-light border">
+                                    <h6 class="text-muted text-uppercase mb-1">Operational Expense</h6>
+                                    <h3 class="mb-0 text-danger">IDR <span t-esc="'{0:,.2f}'.format(o.get_total_expenses())"/></h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h5 class="text-secondary border-bottom pb-1">1. Active Barbers on Duty</h5>
+                            <table class="table table-sm table-striped mt-2">
+                                <thead>
+                                    <tr>
+                                        <th>Barber Name</th>
+                                        <th>Specialization</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="o.barber_ids" t-as="barber">
+                                        <tr>
+                                            <td><span t-field="barber.name"/></td>
+                                            <td><span t-field="barber.specialization"/></td>
+                                            <td>
+                                                <span t-if="barber.is_active" class="badge badge-success">Active</span>
+                                                <span t-else="" class="badge badge-secondary">Inactive</span>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <t t-call="brocode_barbershop.report_brocode_signature_block"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

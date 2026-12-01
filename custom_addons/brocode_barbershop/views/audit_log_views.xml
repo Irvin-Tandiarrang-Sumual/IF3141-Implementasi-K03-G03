@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Audit Log List View (Odoo 18 Standard <list>) -->
+    <record id="brocode_audit_log_view_list" model="ir.ui.view">
+        <field name="name">brocode.audit.log.view.list</field>
+        <field name="model">brocode.audit.log</field>
+        <field name="arch" type="xml">
+            <list string="Audit Trail &amp; Compliance Logs" create="false" edit="false" delete="false">
+                <field name="timestamp"/>
+                <field name="record_ref"/>
+                <field name="action_type" widget="badge"
+                       decoration-info="action_type in ('create_booking', 'submit_po', 'submit_expense')"
+                       decoration-success="action_type in ('approve_po', 'receive_goods', 'approve_expense', 'reimburse_expense', 'open_store', 'action_item_done')"
+                       decoration-warning="action_type in ('reschedule_booking', 'barber_absence', 'quota_warning', 'close_store')"
+                       decoration-danger="action_type in ('cancel_booking', 'reject_po', 'security_event')"/>
+                <field name="user_id"/>
+                <field name="user_role"/>
+                <field name="branch_id"/>
+                <field name="model_name"/>
+                <field name="details"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Audit Log Form View -->
+    <record id="brocode_audit_log_view_form" model="ir.ui.view">
+        <field name="name">brocode.audit.log.view.form</field>
+        <field name="model">brocode.audit.log</field>
+        <field name="arch" type="xml">
+            <form string="System Audit Record" create="false" edit="false" delete="false">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="record_ref" string="Transaction Reference"/>
+                        <h1><field name="record_ref" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Event Metadata">
+                            <field name="timestamp" readonly="1"/>
+                            <field name="action_type" readonly="1"/>
+                            <field name="model_name" readonly="1"/>
+                            <field name="res_id" readonly="1"/>
+                        </group>
+                        <group string="Actor &amp; Location">
+                            <field name="user_id" readonly="1"/>
+                            <field name="user_role" readonly="1"/>
+                            <field name="branch_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Audit Trail Event Details">
+                        <field name="details" readonly="1" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Audit Log Search View -->
+    <record id="brocode_audit_log_view_search" model="ir.ui.view">
+        <field name="name">brocode.audit.log.view.search</field>
+        <field name="model">brocode.audit.log</field>
+        <field name="arch" type="xml">
+            <search string="Search Audit Trail">
+                <field name="record_ref"/>
+                <field name="user_id"/>
+                <field name="details"/>
+                <field name="branch_id"/>
+                <filter name="filter_bookings" string="Bookings" domain="[('action_type', 'in', ('create_booking', 'reschedule_booking', 'cancel_booking'))]"/>
+                <filter name="filter_financials" string="Financial &amp; Procurement" domain="[('action_type', 'in', ('submit_po', 'approve_po', 'receive_goods', 'submit_expense', 'approve_expense', 'reimburse_expense'))]"/>
+                <filter name="filter_store_ops" string="Store Operations &amp; Quotas" domain="[('action_type', 'in', ('open_store', 'close_store', 'quota_warning', 'barber_absence'))]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_action" string="Action Type" context="{'group_by': 'action_type'}"/>
+                    <filter name="group_by_branch" string="Branch" context="{'group_by': 'branch_id'}"/>
+                    <filter name="group_by_user" string="User" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_by_date" string="Date" context="{'group_by': 'timestamp:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Window Action -->
+    <record id="brocode_audit_log_action" model="ir.actions.act_window">
+        <field name="name">Audit Trail &amp; Compliance Logs</field>
+        <field name="res_model">brocode.audit.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="brocode_audit_log_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No system audit records yet. Critical transactions will automatically populate here.
+            </p>
+        </field>
+    </record>
+</odoo>
