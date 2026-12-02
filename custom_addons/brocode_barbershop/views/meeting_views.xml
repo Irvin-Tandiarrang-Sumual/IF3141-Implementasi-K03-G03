@@ -20,9 +20,9 @@
         <field name="arch" type="xml">
             <form string="Meeting Agenda &amp; Minutes">
                 <header>
-                    <button name="action_schedule" type="object" string="Schedule Meeting" class="btn-primary" invisible="status != 'draft'"/>
-                    <button name="action_complete" type="object" string="Mark Completed" class="btn-success" invisible="status != 'scheduled'"/>
-                    <button name="action_cancel" type="object" string="Cancel Meeting" class="btn-danger" invisible="status in ('completed', 'cancelled')"/>
+                    <button name="action_schedule" type="object" string="Schedule Meeting" class="btn-primary" invisible="status != 'draft'" groups="brocode_barbershop.group_brocode_gm"/>
+                    <button name="action_complete" type="object" string="Mark Completed" class="btn-success" invisible="status != 'scheduled'" groups="brocode_barbershop.group_brocode_gm"/>
+                    <button name="action_cancel" type="object" string="Cancel Meeting" class="btn-danger" invisible="status in ('completed', 'cancelled')" groups="brocode_barbershop.group_brocode_gm"/>
                     <field name="status" widget="statusbar" statusbar_visible="draft,scheduled,completed"/>
                 </header>
                 <sheet>
@@ -135,7 +135,8 @@
                 <header>
                     <button name="action_start" type="object" string="Start Task" class="btn-primary" invisible="status not in ('Assigned', 'Overdue')"/>
                     <button name="action_submit_review" type="object" string="Submit for Review" class="btn-warning" invisible="status not in ('InProgress', 'Overdue')"/>
-                    <button name="action_close" type="object" string="Approve &amp; Close" class="btn-success" invisible="status != 'UnderReview'"/>
+                    <button name="action_close" type="object" string="Approve &amp; Close" class="btn-success" invisible="status != 'UnderReview'" groups="brocode_barbershop.group_brocode_gm"/>
+                    <button name="action_request_revision" type="object" string="Request Revision" class="btn-danger" invisible="status != 'UnderReview'" groups="brocode_barbershop.group_brocode_gm"/>
                     <field name="status" widget="statusbar" statusbar_visible="Assigned,InProgress,UnderReview,Done"/>
                 </header>
                 <sheet>

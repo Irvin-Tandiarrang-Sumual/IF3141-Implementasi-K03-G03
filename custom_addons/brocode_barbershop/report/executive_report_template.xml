@@ -2,11 +2,14 @@
 <odoo>
     <template id="report_brocode_header">
         <div class="row mb-4 pb-2 border-bottom">
-            <div class="col-8">
-                <h2 class="text-primary font-weight-bold">BROCODE BARBERSHOP</h2>
-                <h4><t t-esc="report_title or 'Executive Business &amp; Operations Performance Report'"/></h4>
-                <p class="text-muted mb-0">Branch: <strong><span t-field="o.name"/> (<span t-field="o.code"/>)</strong></p>
-                <p class="text-muted"><span t-field="o.address"/></p>
+            <div class="col-8 d-flex align-items-center">
+                <img src="/brocode_barbershop/static/src/img/brocode_logo.jpg" alt="Brocode Logo" style="height: 68px; width: 68px; object-fit: cover; border-radius: 10px; margin-right: 16px;"/>
+                <div>
+                    <h2 class="text-primary font-weight-bold mb-1"><span t-esc="o.get_company_brand_name()"/></h2>
+                    <h4 class="mb-1"><t t-esc="report_title or 'Executive Business &amp; Operations Performance Report'"/></h4>
+                    <p class="text-muted mb-0">Branch: <strong><span t-field="o.name"/> (<span t-field="o.code"/>)</strong></p>
+                    <p class="text-muted mb-0"><span t-field="o.address"/></p>
+                </div>
             </div>
             <div class="col-4 text-right">
                 <p class="mb-1"><strong>Printed On:</strong> <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/></p>
@@ -61,6 +64,21 @@
                                 <div class="card p-3 bg-light border">
                                     <h6 class="text-muted text-uppercase mb-1">Operational Expense</h6>
                                     <h3 class="mb-0 text-danger">IDR <span t-esc="'{0:,.2f}'.format(o.get_total_expenses())"/></h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <div class="card p-3 bg-light border">
+                                    <h6 class="text-muted text-uppercase mb-1">Net Profit (Laba Bersih)</h6>
+                                    <h3 class="mb-0 text-dark">IDR <span t-esc="'{0:,.2f}'.format(o.get_net_profit())"/></h3>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card p-3 bg-light border">
+                                    <h6 class="text-muted text-uppercase mb-1">Net Profit Margin</h6>
+                                    <h3 class="mb-0 text-info"><span t-esc="'{0:.1f}%'.format(o.get_net_profit_margin())"/></h3>
                                 </div>
                             </div>
                         </div>

@@ -32,6 +32,12 @@
         <field name="model">brocode.barber.schedule</field>
         <field name="arch" type="xml">
             <form string="Barber Shift Schedule">
+                <header>
+                    <button name="action_mark_available" type="object" string="Mark Available" class="btn-success" invisible="availability_status == 'available'"/>
+                    <button name="action_mark_on_leave" type="object" string="Report Sick / On Leave (FR-06)" class="btn-danger" invisible="availability_status == 'on_leave'"/>
+                    <button name="action_mark_off_duty" type="object" string="Mark Off Duty" class="btn-secondary" invisible="availability_status == 'off_duty'"/>
+                    <field name="availability_status" widget="statusbar" statusbar_visible="available,booked,on_leave,off_duty"/>
+                </header>
                 <sheet>
                     <group>
                         <group string="Barber &amp; Location">
