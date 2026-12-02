@@ -18,7 +18,7 @@
     <menuitem id="menu_brocode_management" name="Management &amp; Meetings" parent="menu_brocode_root" sequence="40"/>
     <menuitem id="menu_brocode_meeting" name="Meeting Agendas" parent="menu_brocode_management" sequence="10" action="brocode_meeting_agenda_action"/>
     <menuitem id="menu_brocode_action_item" name="Action Items (Kanban)" parent="menu_brocode_management" sequence="20" action="brocode_action_item_action"/>
-    <menuitem id="menu_brocode_audit_log" name="Audit Trail &amp; Compliance" parent="menu_brocode_management" sequence="30" action="brocode_audit_log_action" groups="group_brocode_gm,group_brocode_owner"/>
+    <menuitem id="menu_brocode_audit_log" name="Audit Trail &amp; Compliance" parent="menu_brocode_management" sequence="30" action="brocode_audit_log_action" groups="group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
 
     <menuitem id="menu_brocode_reporting" name="Dashboards &amp; Reporting" parent="menu_brocode_root" sequence="45"/>
     <menuitem id="menu_brocode_report_reservations" name="Reservation Analytics" parent="menu_brocode_reporting" sequence="10" action="brocode_reservation_report_action"/>
@@ -30,4 +30,5 @@
     <menuitem id="menu_brocode_barber" name="Barbers" parent="menu_brocode_master_data" sequence="20" action="brocode_barber_action"/>
     <menuitem id="menu_brocode_service" name="Services" parent="menu_brocode_master_data" sequence="30" action="brocode_service_action"/>
     <menuitem id="menu_brocode_user_roles" name="User Roles &amp; RBAC" parent="menu_brocode_master_data" sequence="40" action="base.action_res_users" groups="group_brocode_gm,group_brocode_owner"/>
+    <menuitem id="menu_brocode_system_config" name="System Configuration" parent="menu_brocode_master_data" sequence="50" action="brocode_system_config_action" groups="group_brocode_gm,group_brocode_owner"/>
 </odoo>

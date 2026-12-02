@@ -38,10 +38,16 @@ class ResUsers(models.Model):
     lock_until = fields.Datetime(string='Locked Until')
 
     def increment_failed_attempts(self):
+        max_attempts = 5
+        lock_minutes = 15
+        if 'brocode.system.config' in self.env:
+            cfg = self.env['brocode.system.config'].get_config()
+            max_attempts = cfg['max_failed_login_attempts']
+            lock_minutes = cfg['account_lock_duration_minutes']
         for record in self:
             record.failed_login_attempts += 1
-            if record.failed_login_attempts >= 5:
-                record.lock_account(duration_minutes=15)
+            if record.failed_login_attempts >= max_attempts:
+                record.lock_account(duration_minutes=lock_minutes)
         return True
 
     def incrementFailedAttempts(self):
@@ -128,11 +134,5 @@ class ResUsers(models.Model):
     @api.model
     def _register_hook(self):
         super()._register_hook()
-        try:
-            users = self.sudo().search([('login', 'ilike', '@brocode.id')])
-            for u in users:
-                u.write({'password': 'brocode123'})
-            self.env.cr.commit()
-        except Exception as exc:
-            _logger.debug("Automatic password initialization for demo users skipped: %s", exc)
+        # Demo passwords are initialized once in _post_init_hook so user password changes persist across restarts.
 

@@ -8,6 +8,7 @@ access_brocode_barber_hr,brocode.barber.hr,model_brocode_barber,group_brocode_hr
 access_brocode_service_user,brocode.service.user,model_brocode_service,base.group_user,1,0,0,0
 access_brocode_service_gm,brocode.service.gm,model_brocode_service,group_brocode_gm,1,1,1,1
 access_brocode_barber_schedule_user,brocode.barber.schedule.user,model_brocode_barber_schedule,base.group_user,1,0,0,0
+access_brocode_barber_schedule_barber,brocode.barber.schedule.barber,model_brocode_barber_schedule,group_brocode_barber,1,1,0,0
 access_brocode_barber_schedule_hr,brocode.barber.schedule.hr,model_brocode_barber_schedule,group_brocode_hr,1,1,1,1
 access_brocode_inventory_item_user,brocode.inventory.item.user,model_brocode_inventory_item,base.group_user,1,0,0,0
 access_brocode_inventory_item_cashier,brocode.inventory.item.cashier,model_brocode_inventory_item,group_brocode_cashier,1,1,1,0
@@ -35,3 +36,5 @@ access_brocode_store_readiness_gm,brocode.store.readiness.gm,model_brocode_store
 access_brocode_audit_log_user,brocode.audit.log.user,model_brocode_audit_log,base.group_user,1,0,0,0
 access_brocode_audit_log_gm,brocode.audit.log.gm,model_brocode_audit_log,group_brocode_gm,1,0,0,0
 access_brocode_audit_log_owner,brocode.audit.log.owner,model_brocode_audit_log,group_brocode_owner,1,0,0,0
+access_brocode_system_config_user,brocode.system.config.user,model_brocode_system_config,base.group_user,1,0,0,0
+access_brocode_system_config_gm,brocode.system.config.gm,model_brocode_system_config,group_brocode_gm,1,1,1,0
