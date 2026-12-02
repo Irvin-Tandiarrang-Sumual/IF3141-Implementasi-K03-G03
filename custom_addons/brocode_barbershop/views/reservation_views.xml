@@ -123,9 +123,10 @@
                         <group string="Service &amp; Billing">
                             <field name="service_id" readonly="reservation_status not in ('SelectingSlot', 'Locked')"/>
                             <field name="total_price" readonly="reservation_status == 'Completed'"/>
+                            <field name="reschedule_count" readonly="1"/>
                         </group>
-                        <group string="Status Notes" invisible="reservation_status != 'Cancelled'">
-                            <field name="cancellation_reason"/>
+                        <group string="Status &amp; Cancellation Notes" invisible="reservation_status in ('SelectingSlot', 'Locked', 'Completed', 'NoShow')">
+                            <field name="cancellation_reason" placeholder="Reason for cancellation (required for FR-03)..."/>
                         </group>
                     </group>
                 </sheet>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_brocode_rbac" model="ir.ui.view">
+        <field name="name">res.users.form.brocode.rbac</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="unlock_account" type="object" string="Unlock Account (FR-18)" class="btn-warning" invisible="not is_locked" groups="brocode_barbershop.group_brocode_gm"/>
+            </xpath>
+            <xpath expr="//sheet/notebook" position="before">
+                <group string="Brocode Barbershop RBAC &amp; Security (FR-18)">
+                    <group>
+                        <field name="role"/>
+                        <field name="branch_id" placeholder="Leave empty for HQ / All Branches"/>
+                    </group>
+                    <group>
+                        <field name="failed_login_attempts" readonly="1"/>
+                        <field name="is_locked" readonly="1"/>
+                        <field name="lock_until" readonly="1" invisible="not is_locked"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_users_tree_brocode_rbac" model="ir.ui.view">
+        <field name="name">res.users.tree.brocode.rbac</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='login']" position="after">
+                <field name="role" optional="show"/>
+                <field name="branch_id" optional="show"/>
+                <field name="is_locked" widget="badge" decoration-danger="is_locked == True" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

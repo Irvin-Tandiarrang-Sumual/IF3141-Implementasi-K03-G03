@@ -9,5 +9,6 @@
         <field name="print_report_name">'Executive_Summary_' + object.code</field>
         <field name="binding_model_id" ref="model_brocode_branch"/>
         <field name="binding_type">report</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_gm')), (4, ref('brocode_barbershop.group_brocode_owner'))]"/>
     </record>
 </odoo>

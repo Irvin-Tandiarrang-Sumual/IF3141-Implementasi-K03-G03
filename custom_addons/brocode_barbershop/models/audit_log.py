@@ -88,6 +88,9 @@ class AuditLog(models.Model):
         readonly=True,
     )
 
+    def _load_records_write(self, values):
+        return True
+
     def write(self, vals):
         raise UserError(_("Audit trail records are immutable and cannot be modified."))
 

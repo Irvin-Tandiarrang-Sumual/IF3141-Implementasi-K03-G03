@@ -39,8 +39,24 @@ class StoreReadiness(models.Model):
         tracking=True,
         index=True,
     )
-    opening_time = fields.Float(string='Opening Time (Hour)', default=9.5, tracking=True)
-    closing_time = fields.Float(string='Closing Time (Hour)', default=21.0, tracking=True)
+    def _get_overtime_threshold(self):
+        if 'brocode.system.config' in self.env:
+            return self.env['brocode.system.config'].get_config()['closing_overtime_hour']
+        return CLOSING_OVERTIME_THRESHOLD_HOURS
+
+    def _default_opening_time(self):
+        if 'brocode.system.config' in self.env:
+            return self.env['brocode.system.config'].get_config()['default_opening_hour']
+        return 9.5
+
+    def _default_closing_time(self):
+        if 'brocode.system.config' in self.env:
+            return self.env['brocode.system.config'].get_config()['default_closing_hour']
+        return 21.0
+
+    opening_time = fields.Float(string='Opening Time (Hour)', default=_default_opening_time, tracking=True)
+    closing_time = fields.Float(string='Closing Time (Hour)', default=_default_closing_time, tracking=True)
+    overtime_threshold_hour = fields.Float(string='Configured Overtime Threshold', compute='_compute_overtime_threshold')
     opening_status = fields.Selection(
         selection=[
             ('PreOpening', 'Pre-Opening'),
@@ -103,6 +119,13 @@ class StoreReadiness(models.Model):
     def submitOpeningChecklist(self):
         return self.submit_opening_checklist()
 
+    def action_mark_operational(self):
+        for record in self:
+            if record.opening_status != 'StoreOpen':
+                raise UserError(_("Store must be in 'Store Open' status before transitioning to 'Operational'."))
+            record.write({'opening_status': 'Operational'})
+        return True
+
     def flag_overtime_closing(self):
         for record in self:
             record.write({'closing_status': 'ClosedOvertime'})
@@ -111,11 +134,18 @@ class StoreReadiness(models.Model):
     def flagOvertimeClosing(self):
         return self.flag_overtime_closing()
 
-    def action_close_store(self):
+    def _compute_overtime_threshold(self):
+        threshold = self._get_overtime_threshold()
         for record in self:
-            if record.closing_time > CLOSING_OVERTIME_THRESHOLD_HOURS and not record.overtime_notes:
-                raise UserError(_("Closing after 21:30 requires an overtime justification note."))
-            status = 'ClosedOvertime' if record.closing_time > CLOSING_OVERTIME_THRESHOLD_HOURS else 'ClosedOnTime'
+            record.overtime_threshold_hour = threshold
+
+    def action_close_store(self):
+        threshold = self._get_overtime_threshold()
+        threshold_label = f"{int(threshold):02d}:{int(round((threshold % 1) * 60)):02d}"
+        for record in self:
+            if record.closing_time > threshold and not record.overtime_notes:
+                raise UserError(_("Closing after %s requires an overtime justification note.") % threshold_label)
+            status = 'ClosedOvertime' if record.closing_time > threshold else 'ClosedOnTime'
             record.write({'closing_status': status})
             if 'brocode.audit.log' in self.env:
                 self.env['brocode.audit.log'].log_event(
@@ -184,8 +214,10 @@ class StoreReadiness(models.Model):
         current_hour = now.hour + (now.minute / 60.0)
         today = fields.Date.context_today(self)
 
-        if current_hour > CLOSING_OVERTIME_THRESHOLD_HOURS and not overtime_notes:
-            raise ValidationError(_("Closing after 21:30 requires an overtime justification note."))
+        threshold = self._get_overtime_threshold()
+        threshold_label = f"{int(threshold):02d}:{int(round((threshold % 1) * 60)):02d}"
+        if current_hour > threshold and not overtime_notes:
+            raise ValidationError(_("Closing after %s requires an overtime justification note.") % threshold_label)
 
         record = self.search([
             ('branch_id', '=', branch.id),

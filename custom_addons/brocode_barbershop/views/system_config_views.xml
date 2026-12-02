@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="brocode_system_config_view_list" model="ir.ui.view">
+        <field name="name">brocode.system.config.view.list</field>
+        <field name="model">brocode.system.config</field>
+        <field name="arch" type="xml">
+            <list string="System Configuration" create="false" delete="false">
+                <field name="name"/>
+                <field name="company_name"/>
+                <field name="min_booking_advance_hours"/>
+                <field name="slot_lock_duration_minutes"/>
+                <field name="procurement_cutoff_day"/>
+                <field name="closing_overtime_hour" widget="float_time"/>
+                <field name="max_failed_login_attempts"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="brocode_system_config_view_form" model="ir.ui.view">
+        <field name="name">brocode.system.config.view.form</field>
+        <field name="model">brocode.system.config</field>
+        <field name="arch" type="xml">
+            <form string="Brocode System Configuration" create="false" delete="false">
+                <header>
+                    <button name="action_reset_defaults" type="object" string="Reset to Defaults" class="btn-secondary" groups="brocode_barbershop.group_brocode_gm"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Configuration Policy"/>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <div class="alert alert-info" role="alert">
+                        <strong>Dynamic Operational Parameters:</strong> Changes saved here take effect immediately across Reservations, Barber Rosters, Store Readiness, Procurement, Expenses, Security Lockout, and the Customer Portal — and are logged in the Audit Trail (FR-19).
+                    </div>
+                    <group>
+                        <group string="Branding &amp; Public Portal">
+                            <field name="brand_logo" widget="image" class="oe_avatar"/>
+                            <field name="company_name"/>
+                            <field name="portal_announcement" placeholder="e.g. Promo Ramadan: Diskon 15% Gentleman Cut!"/>
+                        </group>
+                        <group string="Security &amp; Lockout Policy (FR-18)">
+                            <field name="max_failed_login_attempts"/>
+                            <field name="account_lock_duration_minutes"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Reservation &amp; Scheduling Policy (FR-01 to FR-05)">
+                            <field name="min_booking_advance_hours"/>
+                            <field name="slot_lock_duration_minutes"/>
+                            <field name="max_reschedule_allowed"/>
+                            <field name="slot_duration_minutes"/>
+                        </group>
+                        <group string="Store Operations &amp; Branch Defaults (FR-07, FR-13)">
+                            <field name="default_seating_capacity"/>
+                            <field name="default_min_barber_quota"/>
+                            <field name="default_operating_hours"/>
+                            <field name="default_opening_hour" widget="float_time"/>
+                            <field name="default_closing_hour" widget="float_time"/>
+                            <field name="closing_overtime_hour" widget="float_time"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Procurement &amp; Finance Policy (FR-08 to FR-12)">
+                            <field name="procurement_cutoff_day"/>
+                            <field name="default_safety_stock"/>
+                            <field name="petty_cash_max_limit"/>
+                        </group>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="brocode_system_config_action" model="ir.actions.act_window">
+        <field name="name">System Configuration</field>
+        <field name="res_model">brocode.system.config</field>
+        <field name="view_mode">form,list</field>
+        <field name="res_id" ref="brocode_system_config_default"/>
+        <field name="target">current</field>
+    </record>
+</odoo>

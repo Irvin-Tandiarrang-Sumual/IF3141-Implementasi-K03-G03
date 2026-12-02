@@ -8,7 +8,9 @@
                 <field name="record_date"/>
                 <field name="branch_id"/>
                 <field name="staff_user_id"/>
-                <field name="opening_status" widget="badge" decoration-success="opening_status == 'StoreOpen'"/>
+                <field name="opening_time" widget="float_time"/>
+                <field name="opening_status" widget="badge" decoration-success="opening_status in ('StoreOpen', 'Operational')"/>
+                <field name="closing_time" widget="float_time"/>
                 <field name="closing_status" widget="badge" decoration-success="closing_status == 'ClosedOnTime'" decoration-danger="closing_status == 'ClosedOvertime'"/>
             </list>
         </field>
@@ -21,10 +23,12 @@
             <form string="Store Readiness Checklist">
                 <header>
                     <button name="action_open_store" type="object" string="Confirm Opening" class="btn-primary" invisible="opening_status != 'PreOpening'"/>
+                    <button name="action_mark_operational" type="object" string="Start Operational" class="btn-info" invisible="opening_status != 'StoreOpen'"/>
                     <button name="action_close_store" type="object" string="Confirm Closing" class="btn-success" invisible="closing_status != 'Closing'"/>
                     <field name="opening_status" widget="statusbar" statusbar_visible="PreOpening,StoreOpen,Operational"/>
                 </header>
                 <sheet>
+                    <field name="overtime_threshold_hour" invisible="1"/>
                     <div class="oe_title">
                         <label for="display_name" string="Checklist Inspection"/>
                         <h1><field name="display_name" readonly="1"/></h1>
@@ -38,7 +42,7 @@
                         <group string="Shift Timing">
                             <field name="opening_time" widget="float_time"/>
                             <field name="closing_time" widget="float_time"/>
-                            <field name="closing_status"/>
+                            <field name="closing_status" readonly="1"/>
                         </group>
                     </group>
                     <group string="Opening Verification Checklist">
@@ -51,7 +55,7 @@
                             <field name="readiness_photo" widget="image" class="oe_avatar"/>
                         </group>
                     </group>
-                    <group string="Closing Overtime Justification" invisible="closing_status != 'ClosedOvertime'">
+                    <group string="Closing Overtime Justification (Required when closing exceeds threshold)" invisible="closing_time &lt;= overtime_threshold_hour and closing_status != 'ClosedOvertime'">
                         <field name="overtime_notes" placeholder="Explain reasons for late closing (e.g. late customer service, stock count discrepancy)..."/>
                     </group>
                 </sheet>

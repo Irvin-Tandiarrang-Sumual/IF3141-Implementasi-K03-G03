@@ -26,8 +26,13 @@ class InventoryItem(models.Model):
         required=True,
         index=True,
     )
+    def _default_min_stock(self):
+        if 'brocode.system.config' in self.env:
+            return self.env['brocode.system.config'].get_config()['default_safety_stock']
+        return DEFAULT_SAFETY_STOCK
+
     unit = fields.Char(string='Unit of Measure (pcs, bottle, tube, pack)', required=True, default='pcs')
-    min_stock = fields.Integer(string='Minimum Stock Threshold (Safety Stock)', default=DEFAULT_SAFETY_STOCK, required=True)
+    min_stock = fields.Integer(string='Minimum Stock Threshold (Safety Stock)', default=_default_min_stock, required=True)
     current_stock = fields.Integer(string='Current Stock on Hand', default=0, required=True)
     estimated_price = fields.Float(string='Estimated Unit Cost (IDR)', required=True, digits=(12, 2))
     is_low_stock = fields.Boolean(string='Low Stock Alert', compute='_compute_is_low_stock', store=True, index=True)

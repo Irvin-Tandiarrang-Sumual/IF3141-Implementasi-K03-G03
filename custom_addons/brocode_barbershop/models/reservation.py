@@ -124,7 +124,17 @@ class Reservation(models.Model):
     def _compute_total_price(self):
         for record in self:
             if record.service_id and not record.total_price:
-                record.write({'total_price': record.service_id.price})
+                record.total_price = record.service_id.price
+
+    @api.onchange('service_id')
+    def _onchange_service_id(self):
+        if self.service_id:
+            self.total_price = self.service_id.price
+
+    @api.onchange('branch_id')
+    def _onchange_branch_id(self):
+        if self.barber_id and self.branch_id and self.barber_id.branch_id != self.branch_id:
+            self.barber_id = False
 
     @api.constrains('total_price')
     def _check_total_price(self):
@@ -231,12 +241,46 @@ class Reservation(models.Model):
             record.write({'reservation_status': 'Completed'})
         return True
 
-    def action_cancel(self):
+    def action_cancel(self, log_audit=True):
         for record in self:
             if record.reservation_status in ('Completed', 'Cancelled'):
                 raise UserError(_("Completed or already cancelled reservations cannot be cancelled."))
             record.write({'reservation_status': 'Cancelled'})
+            if log_audit and 'brocode.audit.log' in self.env:
+                self.env['brocode.audit.log'].log_event(
+                    action_type='cancel_booking',
+                    model_name='brocode.reservation',
+                    record_ref=record.name,
+                    details=f"Reservation cancelled. Reason: {record.cancellation_reason or 'Cancelled via system'}",
+                    res_id=record.id,
+                    branch_id=record.branch_id.id,
+                )
         return True
+
+    def _get_policy(self):
+        if 'brocode.system.config' in self.env:
+            return self.env['brocode.system.config'].get_config()
+        return {
+            'min_booking_advance_hours': MIN_BOOKING_ADVANCE_HOURS,
+            'slot_lock_duration_minutes': LOCK_DURATION_MINUTES,
+            'max_reschedule_allowed': MAX_RESCHEDULE_ALLOWED,
+        }
+
+    @api.model
+    def action_release_expired_locks(self):
+        policy = self._get_policy()
+        lock_minutes = policy['slot_lock_duration_minutes']
+        cutoff = fields.Datetime.now() - timedelta(minutes=lock_minutes)
+        expired = self.sudo().search([
+            ('reservation_status', '=', 'Locked'),
+            ('write_date', '<=', cutoff),
+        ])
+        for rec in expired:
+            rec.write({
+                'reservation_status': 'Cancelled',
+                'cancellation_reason': f'Slot lock expired automatically after {lock_minutes}-minute timeout (FR-01).',
+            })
+        return len(expired)
 
     def action_no_show(self):
         for record in self:
@@ -257,8 +301,10 @@ class Reservation(models.Model):
         if not service_time:
             raise ValidationError(_("Invalid service_time format (YYYY-MM-DD HH:MM:SS or YYYY-MM-DD HH:MM required)."))
 
-        if service_time < datetime.now() + timedelta(hours=MIN_BOOKING_ADVANCE_HOURS):
-            raise ValidationError(_("Reservations must be booked at least %d hours in advance.") % MIN_BOOKING_ADVANCE_HOURS)
+        policy = self._get_policy()
+        min_advance = policy['min_booking_advance_hours']
+        if service_time < datetime.now() + timedelta(hours=min_advance):
+            raise ValidationError(_("Reservations must be booked at least %d hours in advance.") % min_advance)
 
         barber = self.env['brocode.barber'].browse(int(barber_id))
         branch = self.env['brocode.branch'].browse(int(branch_id))
@@ -304,11 +350,15 @@ class Reservation(models.Model):
         if self.reservation_status != 'Confirmed':
             raise ValidationError(_("Cannot reschedule reservation with status '%s'.") % self.reservation_status)
 
-        if self.reschedule_count >= MAX_RESCHEDULE_ALLOWED:
-            raise ValidationError(_("Batas toleransi penjadwalan ulang mandiri telah tercapai (maksimal %d kali per transaksi booking).") % MAX_RESCHEDULE_ALLOWED)
+        policy = self._get_policy()
+        max_reschedule = policy['max_reschedule_allowed']
+        min_advance = policy['min_booking_advance_hours']
 
-        if self.service_time < datetime.now() + timedelta(hours=MIN_BOOKING_ADVANCE_HOURS):
-            raise ValidationError(_("Rescheduling is only allowed at least %d hours before the current scheduled service time.") % MIN_BOOKING_ADVANCE_HOURS)
+        if self.reschedule_count >= max_reschedule:
+            raise ValidationError(_("Batas toleransi penjadwalan ulang mandiri telah tercapai (maksimal %d kali per transaksi booking).") % max_reschedule)
+
+        if self.service_time < datetime.now() + timedelta(hours=min_advance):
+            raise ValidationError(_("Rescheduling is only allowed at least %d hours before the current scheduled service time.") % min_advance)
 
         new_service_time = None
         for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M'):
@@ -320,8 +370,8 @@ class Reservation(models.Model):
         if not new_service_time:
             raise ValidationError(_("Invalid new_service_time format (YYYY-MM-DD HH:MM:SS or YYYY-MM-DD HH:MM required)."))
 
-        if new_service_time < datetime.now() + timedelta(hours=MIN_BOOKING_ADVANCE_HOURS):
-            raise ValidationError(_("The replacement schedule must be at least %d hours from now.") % MIN_BOOKING_ADVANCE_HOURS)
+        if new_service_time < datetime.now() + timedelta(hours=min_advance):
+            raise ValidationError(_("The replacement schedule must be at least %d hours from now.") % min_advance)
 
         self.env.cr.execute("SELECT id FROM brocode_barber WHERE id = %s FOR UPDATE", [self.barber_id.id])
         collision = self.search([
@@ -357,11 +407,13 @@ class Reservation(models.Model):
         if self.reservation_status in ('Completed', 'Cancelled'):
             raise ValidationError(_("Reservation is already '%s' and cannot be cancelled.") % self.reservation_status)
 
-        if self.service_time < datetime.now() + timedelta(hours=MIN_BOOKING_ADVANCE_HOURS):
-            raise ValidationError(_("Self-service cancellation is only permitted at least %d hours before the service schedule.") % MIN_BOOKING_ADVANCE_HOURS)
+        policy = self._get_policy()
+        min_advance = policy['min_booking_advance_hours']
+        if self.service_time < datetime.now() + timedelta(hours=min_advance):
+            raise ValidationError(_("Self-service cancellation is only permitted at least %d hours before the service schedule.") % min_advance)
 
         self.write({'cancellation_reason': reason})
-        self.action_cancel()
+        self.action_cancel(log_audit=False)
 
         if 'brocode.audit.log' in self.env:
             self.env['brocode.audit.log'].log_event(

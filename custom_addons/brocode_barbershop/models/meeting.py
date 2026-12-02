@@ -57,6 +57,12 @@ class MeetingAgenda(models.Model):
             'context': {'default_meeting_id': self.id},
         }
 
+    def _load_records_write(self, values):
+        editable = self.filtered(lambda r: r.status != 'completed')
+        if editable:
+            return super(MeetingAgenda, editable)._load_records_write(values)
+        return True
+
     def write(self, vals):
         for record in self:
             if record.status == 'completed' and not ('status' in vals and len(vals) == 1):
@@ -206,6 +212,13 @@ class ActionItem(models.Model):
 
     def evaluateTask(self, is_approved=True, notes=None):
         return self.evaluate_task(is_approved, notes)
+
+    def action_request_revision(self):
+        for record in self:
+            if record.status != 'UnderReview':
+                raise UserError(_("Only tasks under review can be returned for revision."))
+            record.evaluate_task(is_approved=False, notes=record.completion_notes or _('Please revise task deliverables.'))
+        return True
 
     def action_close(self):
         if self.ids:

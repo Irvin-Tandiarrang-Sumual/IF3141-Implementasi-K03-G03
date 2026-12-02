@@ -45,14 +45,18 @@
             <form string="Purchase Order">
                 <header>
                     <button name="action_submit" type="object" string="Submit PO" class="btn-primary" invisible="po_status != 'DraftRequest'"/>
-                    <button name="action_review" type="object" string="Put Under Review" class="btn-secondary" invisible="po_status != 'Submitted'"/>
-                    <button name="action_approve" type="object" string="Approve PO" class="btn-success" invisible="po_status not in ('Submitted', 'UnderReview')"/>
-                    <button name="action_reject" type="object" string="Reject PO" class="btn-danger" invisible="po_status not in ('Submitted', 'UnderReview')"/>
-                    <button name="action_order" type="object" string="Mark Ordered" class="btn-info" invisible="po_status != 'Approved'"/>
+                    <button name="action_review" type="object" string="Put Under Review" class="btn-secondary" invisible="po_status != 'Submitted'" groups="brocode_barbershop.group_brocode_gm"/>
+                    <button name="action_approve" type="object" string="Approve PO" class="btn-success" invisible="po_status not in ('Submitted', 'UnderReview')" groups="brocode_barbershop.group_brocode_gm"/>
+                    <button name="action_reject" type="object" string="Reject PO" class="btn-danger" invisible="po_status not in ('Submitted', 'UnderReview')" groups="brocode_barbershop.group_brocode_gm"/>
+                    <button name="action_order" type="object" string="Mark Ordered" class="btn-info" invisible="po_status != 'Approved'" groups="brocode_barbershop.group_brocode_gm"/>
                     <button name="action_receive" type="object" string="Confirm Goods Receipt" class="btn-success" invisible="po_status not in ('Approved', 'Ordered')"/>
                     <field name="po_status" widget="statusbar" statusbar_visible="DraftRequest,Submitted,Approved,Received"/>
                 </header>
                 <sheet>
+                    <field name="is_after_cutoff" invisible="1"/>
+                    <div class="alert alert-warning" role="alert" invisible="not is_after_cutoff">
+                        <strong>Emergency Submission Notice (FR-08):</strong> Submitted after the 25th monthly cut-off date. Requires General Manager priority review.
+                    </div>
                     <div class="oe_title">
                         <label for="name" string="Purchase Order"/>
                         <h1><field name="name" readonly="1"/></h1>
@@ -65,7 +69,7 @@
                         </group>
                         <group string="Approval Details">
                             <field name="approved_by" readonly="1"/>
-                            <field name="rejection_reason" invisible="po_status != 'Rejected'"/>
+                            <field name="rejection_reason" invisible="po_status not in ('Submitted', 'UnderReview', 'Rejected')" placeholder="Enter rejection reason before clicking Reject PO..."/>
                         </group>
                     </group>
                     <notebook>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <function model="brocode.system.config" name="_apply_company_branding"/>
+</odoo>
