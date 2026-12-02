@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <data noupdate="1">
+    <record id="brocode_system_config_default" model="brocode.system.config">
+        <field name="name">Brocode Barbershop System Policy</field>
+        <field name="company_name">BROCODE BARBERSHOP</field>
+    </record>
+
     <record id="branch_jatinangor" model="brocode.branch">
         <field name="name">Brocode Jatinangor</field>
         <field name="code">BR-JTG</field>
@@ -947,4 +953,5 @@
         <field name="branch_id" ref="branch_dipatiukur"/>
         <field name="user_id" ref="user_gm"/>
     </record>
+    </data>
 </odoo>

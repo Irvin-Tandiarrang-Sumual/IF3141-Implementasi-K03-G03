@@ -95,12 +95,17 @@ class Barber(models.Model):
         ])
         occupied_times = {res.service_time.strftime('%H:%M') for res in existing_reservations}
 
+        slot_hours = DEFAULT_SLOT_DURATION_HOURS
+        if 'brocode.system.config' in self.env:
+            cfg = self.env['brocode.system.config'].get_config()
+            slot_hours = (cfg.get('slot_duration_minutes') or 45) / 60.0
+
         available_slots = []
         for schedule in schedules:
             current_hour = schedule.start_time
-            while current_hour + DEFAULT_SLOT_DURATION_HOURS <= schedule.end_time:
+            while current_hour + slot_hours <= schedule.end_time:
                 slot_hour = int(current_hour)
-                slot_minute = int((current_hour % 1) * 60)
+                slot_minute = int(round((current_hour % 1) * 60))
                 time_str = f"{slot_hour:02d}:{slot_minute:02d}"
                 if time_str not in occupied_times:
                     available_slots.append({
@@ -108,5 +113,5 @@ class Barber(models.Model):
                         "datetime": f"{target_date} {time_str}:00",
                         "status": "available",
                     })
-                current_hour += DEFAULT_SLOT_DURATION_HOURS
+                current_hour += slot_hours
         return available_slots
