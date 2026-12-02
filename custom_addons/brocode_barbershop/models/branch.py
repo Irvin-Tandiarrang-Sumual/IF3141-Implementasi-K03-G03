@@ -12,19 +12,36 @@ class Branch(models.Model):
     _order = 'name asc, id asc'
     _rec_name = 'name'
 
+    def _default_seating_capacity(self):
+        if 'brocode.system.config' in self.env:
+            return self.env['brocode.system.config'].get_config()['default_seating_capacity']
+        return DEFAULT_SEATING_CAPACITY
+
+    def _default_min_barber_quota(self):
+        if 'brocode.system.config' in self.env:
+            return self.env['brocode.system.config'].get_config()['default_min_barber_quota']
+        return DEFAULT_MIN_BARBER_QUOTA
+
+    def _default_operating_hours(self):
+        if 'brocode.system.config' in self.env:
+            return self.env['brocode.system.config'].get_config()['default_operating_hours']
+        return '10:00 - 21:00 WIB'
+
     name = fields.Char(string='Branch Name', required=True, tracking=True, index=True)
     code = fields.Char(string='Branch Code', required=True, size=10, tracking=True, index=True)
     address = fields.Text(string='Physical Address', required=True)
     phone_number = fields.Char(string='Contact Phone Number', required=True)
-    seating_capacity = fields.Integer(string='Seating Capacity', default=DEFAULT_SEATING_CAPACITY, required=True, tracking=True)
-    min_barber_quota = fields.Integer(string='Minimum Active Barber Quota', default=DEFAULT_MIN_BARBER_QUOTA, required=True, tracking=True)
-    operating_hours = fields.Char(string='Operating Hours', default='10:00 - 21:00 WIB', required=True)
+    seating_capacity = fields.Integer(string='Seating Capacity', default=_default_seating_capacity, required=True, tracking=True)
+    min_barber_quota = fields.Integer(string='Minimum Active Barber Quota', default=_default_min_barber_quota, required=True, tracking=True)
+    operating_hours = fields.Char(string='Operating Hours', default=_default_operating_hours, required=True)
     is_active = fields.Boolean(string='Active', default=True, tracking=True, index=True)
 
     barber_ids = fields.One2many(comodel_name='brocode.barber', inverse_name='branch_id', string='Barbers')
     schedule_ids = fields.One2many(comodel_name='brocode.barber.schedule', inverse_name='branch_id', string='Schedules')
 
     barber_count = fields.Integer(string='Barber Count', compute='_compute_counts')
+    active_barbers_today = fields.Integer(string='Active Barbers Today', compute='_compute_today_staffing')
+    is_understaffed_today = fields.Boolean(string='Understaffed Today', compute='_compute_today_staffing')
     reservation_count = fields.Integer(string='Reservation Count', compute='_compute_counts')
     procurement_count = fields.Integer(string='PO Count', compute='_compute_counts')
     expense_count = fields.Integer(string='Expense Count', compute='_compute_counts')
@@ -57,6 +74,22 @@ class Branch(models.Model):
             record.reservation_count = res_map.get(record.id, 0)
             record.procurement_count = po_map.get(record.id, 0)
             record.expense_count = expense_map.get(record.id, 0)
+
+    def _compute_today_staffing(self):
+        today = fields.Date.context_today(self)
+        ScheduleModel = self.env['brocode.barber.schedule'].sudo()
+        schedules = ScheduleModel.search([
+            ('branch_id', 'in', self.ids),
+            ('schedule_date', '=', today),
+            ('availability_status', '=', 'available'),
+        ])
+        barbers_by_branch = {}
+        for s in schedules:
+            barbers_by_branch.setdefault(s.branch_id.id, set()).add(s.barber_id.id)
+        for record in self:
+            count = len(barbers_by_branch.get(record.id, set()))
+            record.active_barbers_today = count
+            record.is_understaffed_today = count < record.min_barber_quota
 
     @api.constrains('seating_capacity')
     def _check_seating_capacity(self):
@@ -96,6 +129,46 @@ class Branch(models.Model):
             ('po_status', 'in', ['Approved', 'Ordered', 'Received']),
         ])
         return sum(pos.mapped('total_budget'))
+
+    def get_net_profit(self):
+        self.ensure_one()
+        return self.get_branch_revenue() - (self.get_total_procurement() + self.get_total_expenses())
+
+    def get_net_profit_margin(self):
+        self.ensure_one()
+        revenue = self.get_branch_revenue()
+        if revenue <= 0:
+            return 0.0
+        return (self.get_net_profit() / revenue) * 100.0
+
+    def get_company_brand_name(self):
+        if 'brocode.system.config' in self.env:
+            return self.env['brocode.system.config'].get_config()['company_name']
+        return 'BROCODE BARBERSHOP'
+
+    def action_audit_staffing_quota_ui(self):
+        alerts = self.action_check_daily_staffing_quota()
+        if alerts:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('FR-07 Understaffed Warning'),
+                    'message': ' | '.join(alerts),
+                    'type': 'danger',
+                    'sticky': True,
+                },
+            }
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Staffing Quota OK (FR-07)'),
+                'message': _('All inspected branches meet the mandatory minimum barber quota today.'),
+                'type': 'success',
+                'sticky': False,
+            },
+        }
 
     def action_check_daily_staffing_quota(self, target_date=None, check_date=None):
         eval_date = target_date or check_date or fields.Date.context_today(self)

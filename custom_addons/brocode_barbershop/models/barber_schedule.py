@@ -134,7 +134,7 @@ class BarberSchedule(models.Model):
         if not absent_records:
             return
 
-        ReservationModel = self.env['brocode.reservation']
+        ReservationModel = self.env['brocode.reservation'].sudo()
         min_date = min(absent_records.mapped('schedule_date'))
         max_date = max(absent_records.mapped('schedule_date'))
         day_start = datetime.combine(min_date, datetime.min.time())
@@ -186,12 +186,39 @@ class BarberSchedule(models.Model):
                         branch_id=record.branch_id.id,
                     )
 
-        branches_to_check = absent_records.mapped('branch_id')
-        if branches_to_check:
-            branches_to_check.action_check_daily_staffing_quota(min_date)
+        branch_ids = list({r.branch_id.id for r in absent_records if r.branch_id and r.branch_id.id})
+        if branch_ids:
+            self.env['brocode.branch'].sudo().browse(branch_ids).action_check_daily_staffing_quota(min_date)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if isinstance(vals_list, dict):
+            vals_list = [vals_list]
+        records = super().create(vals_list)
+        absent_created = records.filtered(lambda r: r.availability_status in ('off_duty', 'on_leave'))
+        if absent_created:
+            absent_created._scan_and_flag_impacted_reservations()
+        return records
 
     def write(self, vals):
         res = super().write(vals)
         if 'availability_status' in vals and vals['availability_status'] in ('off_duty', 'on_leave'):
             self._scan_and_flag_impacted_reservations()
         return res
+
+    def action_mark_available(self):
+        for record in self:
+            record.write({'availability_status': 'available', 'absence_reason': False})
+        return True
+
+    def action_mark_on_leave(self):
+        for record in self:
+            if not record.absence_reason:
+                record.write({'absence_reason': _('Reported on leave / sick (FR-06)')})
+            record.write({'availability_status': 'on_leave'})
+        return True
+
+    def action_mark_off_duty(self):
+        for record in self:
+            record.write({'availability_status': 'off_duty'})
+        return True

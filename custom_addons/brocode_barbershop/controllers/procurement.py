@@ -50,10 +50,11 @@ class ProcurementApiController(BaseApiController):
         except (ValidationError, UserError) as exc:
             return self._error(str(exc))
 
-        is_emergency = po.submission_date.day > 25
+        cutoff_day = request.env['brocode.system.config'].sudo().get_config()['procurement_cutoff_day']
+        is_emergency = po.submission_date.day > cutoff_day
         msg = "Procurement request submitted."
         if is_emergency:
-            msg += " Note: Submitted after the 25th cut-off date, flagged for General Manager priority review."
+            msg += f" Note: Submitted after the {cutoff_day}th cut-off date, flagged for General Manager priority review."
 
         return self._success({
             "po_id": po.id,

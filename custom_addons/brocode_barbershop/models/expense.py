@@ -82,10 +82,22 @@ class ExpenseClaim(models.Model):
         index=True,
     )
     revision_notes = fields.Text(string='Audit & Revision Notes', tracking=True)
+    exceeds_petty_cash_limit = fields.Boolean(
+        string='Exceeds Petty Cash Limit',
+        compute='_compute_exceeds_petty_cash_limit',
+    )
 
     _sql_constraints = [
         ('name_unique', 'unique(name)', 'Claim reference must be unique!'),
     ]
+
+    @api.depends('amount')
+    def _compute_exceeds_petty_cash_limit(self):
+        limit = 2000000.0
+        if 'brocode.system.config' in self.env:
+            limit = self.env['brocode.system.config'].get_config()['petty_cash_max_limit']
+        for record in self:
+            record.exceeds_petty_cash_limit = bool(record.amount and record.amount > limit)
 
     @api.constrains('amount')
     def _check_amount(self):
@@ -138,7 +150,14 @@ class ExpenseClaim(models.Model):
     def submitExpenseClaim(self):
         return self.submit_expense_claim()
 
+    def _check_finance_authorization(self):
+        user = self.env.user
+        if hasattr(user, 'has_group'):
+            if not (user.has_group('brocode_barbershop.group_brocode_finance') or user.has_group('base.group_system')):
+                raise UserError(_("Access Denied (FR-12): Only Finance or Executive Management can audit, approve, or reimburse expense claims."))
+
     def action_audit(self):
+        self._check_finance_authorization()
         for record in self:
             if record.claim_status != 'Submitted':
                 raise UserError(_("Only submitted claims can be placed under audit."))
@@ -158,6 +177,7 @@ class ExpenseClaim(models.Model):
         return self.audit_claim(is_valid=is_valid, notes=notes, approved=approved)
 
     def action_request_revision(self):
+        self._check_finance_authorization()
         for record in self:
             if not record.revision_notes:
                 raise UserError(_("Please specify revision notes explaining what needs to be corrected."))
@@ -165,6 +185,7 @@ class ExpenseClaim(models.Model):
         return True
 
     def action_approve(self):
+        self._check_finance_authorization()
         for record in self:
             if record.claim_status not in ('Submitted', 'UnderAudit'):
                 raise UserError(_("Only submitted or under-audit claims can be approved."))
@@ -181,6 +202,7 @@ class ExpenseClaim(models.Model):
         return True
 
     def action_reimburse(self):
+        self._check_finance_authorization()
         if self.ids:
             self.env.cr.execute("SELECT id FROM brocode_expense_claim WHERE id IN %s FOR UPDATE", [tuple(self.ids)])
         for record in self:

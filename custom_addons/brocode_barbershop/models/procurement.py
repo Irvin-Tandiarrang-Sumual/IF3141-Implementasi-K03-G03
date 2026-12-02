@@ -79,10 +79,22 @@ class ProcurementPO(models.Model):
         index=True,
     )
     rejection_reason = fields.Text(string='Rejection / Evaluation Notes', tracking=True)
+    is_after_cutoff = fields.Boolean(
+        string='After 25th Cut-Off (Emergency)',
+        compute='_compute_is_after_cutoff',
+    )
 
     _sql_constraints = [
         ('name_unique', 'unique(name)', 'PO Number must be unique!'),
     ]
+
+    @api.depends('submission_date')
+    def _compute_is_after_cutoff(self):
+        cutoff_day = 25
+        if 'brocode.system.config' in self.env:
+            cutoff_day = self.env['brocode.system.config'].get_config()['procurement_cutoff_day']
+        for record in self:
+            record.is_after_cutoff = bool(record.submission_date and record.submission_date.day > cutoff_day)
 
     @api.depends('line_ids.subtotal')
     def _compute_total_budget(self):
@@ -135,7 +147,14 @@ class ProcurementPO(models.Model):
             record.write({'po_status': 'UnderReview'})
         return True
 
+    def _check_gm_authorization(self):
+        user = self.env.user
+        if hasattr(user, 'has_group'):
+            if not (user.has_group('brocode_barbershop.group_brocode_gm') or user.has_group('base.group_system')):
+                raise UserError(_("Access Denied (FR-09): Only General Manager or Owner is authorized to approve or reject Purchase Orders."))
+
     def action_approve(self):
+        self._check_gm_authorization()
         for record in self:
             if record.po_status not in ('Submitted', 'UnderReview'):
                 raise UserError(_("Only submitted or under-review procurement requests can be approved."))
@@ -163,6 +182,7 @@ class ProcurementPO(models.Model):
         return self.approve_po(gm_user_id)
 
     def action_reject(self, reason: str | None = None):
+        self._check_gm_authorization()
         for record in self:
             if reason:
                 record.rejection_reason = reason.strip()

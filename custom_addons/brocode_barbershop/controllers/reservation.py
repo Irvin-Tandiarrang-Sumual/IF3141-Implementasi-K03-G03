@@ -40,6 +40,7 @@ class ReservationApiController(BaseApiController):
         except (ValidationError, UserError) as exc:
             return self._error(str(exc))
 
+        lock_minutes = request.env['brocode.system.config'].sudo().get_config()['slot_lock_duration_minutes']
         return self._success({
             "reservation_id": reservation.id,
             "booking_code": reservation.name,
@@ -49,8 +50,8 @@ class ReservationApiController(BaseApiController):
             "service_name": reservation.service_id.name,
             "service_time": service_time_str,
             "total_price": reservation.total_price,
-            "lock_expires_in_minutes": 5,
-        }, message="Slot successfully locked for 5 minutes.")
+            "lock_expires_in_minutes": lock_minutes,
+        }, message=f"Slot successfully locked for {lock_minutes} minutes.")
 
     @http.route('/api/v1/reservations/confirm', type='http', auth='public', methods=['POST'], csrf=False)
     def confirm_booking(self, **kwargs):
