@@ -17,6 +17,7 @@
         "data/ir_sequence_data.xml",
         "data/ir_cron_data.xml",
         "data/master_data.xml",
+        "data/branding_data.xml",
         "report/executive_report_views.xml",
         "report/executive_report_template.xml",
         "views/branch_views.xml",
@@ -32,10 +33,15 @@
         "views/store_readiness_views.xml",
         "views/dashboard_reporting_views.xml",
         "views/audit_log_views.xml",
+        "views/system_user_views.xml",
+        "views/system_config_views.xml",
         "views/menus.xml",
     ],
     "assets": {
         "web.assets_backend": [
+            "brocode_barbershop/static/src/scss/brocode_style.scss",
+        ],
+        "web.assets_frontend": [
             "brocode_barbershop/static/src/scss/brocode_style.scss",
         ],
     },
