@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessDenied, UserError
 from odoo.tests.common import TransactionCase
 
 
@@ -85,6 +85,52 @@ class TestAuditTrailUnit(TransactionCase):
         user.unlock_account()
         self.assertFalse(user.is_locked)
         self.assertFalse(user.lock_until)
+        self.assertEqual(user.failed_login_attempts, 0)
+
+    def test_fr18_automatic_lockout_on_check_credentials(self):
+        user = self.env['res.users'].create({
+            'name': 'Auto Lockout User',
+            'login': 'autolock@brocode.test',
+            'password': 'CorrectPassword123!',
+            'role': 'cashier',
+            'branch_id': self.branch.id,
+        })
+
+        # 2 failed attempts followed by a valid login should reset counter
+        for _ in range(2):
+            with self.assertRaises(AccessDenied):
+                user._check_credentials({'type': 'password', 'password': 'wrong'}, {'interactive': True})
+        self.assertEqual(user.failed_login_attempts, 2)
+        self.assertFalse(user.is_locked)
+
+        res = user._check_credentials({'type': 'password', 'password': 'CorrectPassword123!'}, {'interactive': True})
+        self.assertEqual(res['uid'], user.id)
+        self.assertEqual(user.failed_login_attempts, 0)
+
+        # 5 consecutive failed attempts trigger 15-minute lockout + audit log
+        for _ in range(5):
+            with self.assertRaises(AccessDenied):
+                user._check_credentials({'type': 'password', 'password': 'wrong'}, {'interactive': True})
+
+        self.assertEqual(user.failed_login_attempts, 5)
+        self.assertTrue(user.is_locked)
+        self.assertTrue(user.lock_until)
+
+        logs = self.env['brocode.audit.log'].search([
+            ('action_type', '=', 'security_event'),
+            ('record_ref', '=', 'autolock@brocode.test'),
+        ])
+        self.assertTrue(len(logs) >= 1)
+
+        # 6th attempt even with CORRECT password must be blocked while locked
+        with self.assertRaises(AccessDenied):
+            user._check_credentials({'type': 'password', 'password': 'CorrectPassword123!'}, {'interactive': True})
+
+        # Once lock_until expires, valid login succeeds and auto-unlocks
+        user.write({'lock_until': datetime.now() - timedelta(minutes=1)})
+        res_after_expiry = user._check_credentials({'type': 'password', 'password': 'CorrectPassword123!'}, {'interactive': True})
+        self.assertEqual(res_after_expiry['uid'], user.id)
+        self.assertFalse(user.is_locked)
         self.assertEqual(user.failed_login_attempts, 0)
 
     def test_fr18_role_based_access_verification(self):
