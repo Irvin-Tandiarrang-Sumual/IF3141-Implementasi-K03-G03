@@ -141,20 +141,22 @@ class Reservation(models.Model):
     @api.depends('service_time', 'service_id.duration_minutes')
     def _compute_service_end_time(self):
         for record in self:
-            if record.service_time:
+            start_dt = fields.Datetime.to_datetime(record.service_time) if record.service_time else None
+            if start_dt:
                 duration = record.service_id.duration_minutes if record.service_id and record.service_id.duration_minutes else 45
-                record.service_end_time = record.service_time + timedelta(minutes=duration)
+                record.service_end_time = start_dt + timedelta(minutes=duration)
             else:
                 record.service_end_time = False
 
     def _get_effective_end_time(self, start_dt, service_rec=None):
+        dt = fields.Datetime.to_datetime(start_dt)
         duration = service_rec.duration_minutes if service_rec and service_rec.duration_minutes else 45
-        return start_dt + timedelta(minutes=duration)
+        return dt + timedelta(minutes=duration)
 
     def _is_lock_expired(self, rec, now_dt, lock_minutes):
         if rec.reservation_status != 'Locked':
             return False
-        lock_ref = rec.locked_at or getattr(rec, 'write_date', None)
+        lock_ref = fields.Datetime.to_datetime(rec.locked_at or getattr(rec, 'write_date', None))
         if not lock_ref:
             return False
         return lock_ref <= now_dt - timedelta(minutes=lock_minutes)
@@ -170,6 +172,7 @@ class Reservation(models.Model):
         check_schedule=True,
     ):
         exclude_ids = set(exclude_ids or [])
+        service_time = fields.Datetime.to_datetime(service_time)
         barber = self.env['brocode.barber'].browse(int(barber_id)) if barber_id else self.env['brocode.barber']
         branch = self.env['brocode.branch'].browse(int(branch_id)) if branch_id else self.env['brocode.branch']
         service = self.env['brocode.service'].browse(int(service_id)) if service_id else self.env['brocode.service']
@@ -305,20 +308,21 @@ class Reservation(models.Model):
             service_time = vals.get('service_time')
             status = vals.get('reservation_status', 'SelectingSlot')
             if barber_id and service_time and status in ('SelectingSlot', 'Locked', 'Confirmed', 'InService'):
+                service_time_dt = fields.Datetime.to_datetime(service_time)
                 service_rec = self.env['brocode.service'].browse(int(service_id)) if service_id else self.env['brocode.service']
-                service_end = self._get_effective_end_time(service_time, service_rec)
+                service_end = self._get_effective_end_time(service_time_dt, service_rec)
                 for seen_barber, seen_start, seen_end in seen_intervals:
-                    if seen_barber == barber_id and seen_start < service_end and seen_end > service_time:
-                        raise ValidationError(_("Collision detected! Time slot %s for this barber is already locked or booked.") % service_time)
+                    if seen_barber == barber_id and seen_start < service_end and seen_end > service_time_dt:
+                        raise ValidationError(_("Collision detected! Time slot %s for this barber is already locked or booked.") % service_time_dt)
                 self._validate_slot_rules(
                     barber_id=barber_id,
                     branch_id=branch_id,
                     service_id=service_id,
-                    service_time=service_time,
+                    service_time=service_time_dt,
                     check_advance=False,
-                    check_schedule=True,
+                    check_schedule=not self.env.context.get('install_mode'),
                 )
-                seen_intervals.append((barber_id, service_time, service_end))
+                seen_intervals.append((barber_id, service_time_dt, service_end))
         return super().create(vals_list)
 
     def write(self, vals):
@@ -344,7 +348,7 @@ class Reservation(models.Model):
                             service_time=s_time,
                             exclude_ids=[record.id],
                             check_advance=False,
-                            check_schedule=True,
+                            check_schedule=not self.env.context.get('install_mode'),
                         )
         return super().write(vals)
 

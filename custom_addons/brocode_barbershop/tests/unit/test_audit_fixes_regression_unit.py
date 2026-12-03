@@ -552,3 +552,16 @@ class TestAuditFixesRegressionUnit(TransactionCase):
 
         log = self.env['brocode.audit.log'].action_quarterly_rbac_audit_reminder()
         self.assertEqual(log.record_ref, 'CR4-QUARTERLY-RBAC-AUDIT')
+
+    def test_create_reservation_with_string_service_time(self):
+        future_str = (datetime.now() + timedelta(days=2)).strftime('%Y-%m-%d 14:00:00')
+        res = self.env['brocode.reservation'].create({
+            'customer_id': self.customer.id,
+            'branch_id': self.branch.id,
+            'barber_id': self.barber.id,
+            'service_id': self.service.id,
+            'service_time': future_str,
+            'reservation_status': 'Confirmed',
+        })
+        res._compute_service_end_time()
+        self.assertTrue(res.service_end_time)

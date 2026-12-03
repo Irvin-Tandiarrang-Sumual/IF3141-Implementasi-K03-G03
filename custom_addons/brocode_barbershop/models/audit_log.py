@@ -29,9 +29,19 @@ class AuditLog(models.Model):
         index=True,
     )
     user_role = fields.Selection(
-        related='user_id.role',
+        selection=[
+            ('owner', 'Owner'),
+            ('general_manager', 'General Manager'),
+            ('finance', 'Finance'),
+            ('hr_manager', 'Manager of HR'),
+            ('head_cashier', 'Head of Cashier'),
+            ('cashier', 'Cashier / Front Office'),
+            ('head_barbershop', 'Head of Barbershop'),
+            ('barber', 'Barber'),
+            ('office_boy', 'Office Boy'),
+            ('customer', 'Customer / Pelanggan'),
+        ],
         string='User Role',
-        store=True,
         readonly=True,
     )
     branch_id = fields.Many2one(
@@ -153,9 +163,13 @@ class AuditLog(models.Model):
         old_value: str | None = None,
         new_value: str | None = None,
     ):
+        effective_user_id = user_id or self.env.user.id
+        target_user = self.env['res.users'].sudo().browse(effective_user_id)
+        effective_role = getattr(target_user, 'role', False) or False
         vals = {
             'timestamp': fields.Datetime.now(),
-            'user_id': user_id or self.env.user.id,
+            'user_id': effective_user_id,
+            'user_role': effective_role,
             'action_type': action_type,
             'model_name': model_name,
             'record_ref': record_ref,
