@@ -196,6 +196,10 @@ class BrocodePortalController(http.Controller):
         }}
 
         * {{ box-sizing: border-box; }}
+        :focus-visible {{
+            outline: 3px solid var(--gold) !important;
+            outline-offset: 2px;
+        }}
 
         body {{
             background-color: var(--bg-canvas);
@@ -734,8 +738,8 @@ class BrocodePortalController(http.Controller):
                                 <span class="bc-pill bc-pill-info"><i class="fa-regular fa-clock"></i> Minimal H-{min_advance_hours} Jam</span>
                             </div>
 
-                            <div id="bookingAlert" class="bc-alert bc-alert-danger" role="alert"></div>
-                            <div id="bookingSuccess" class="bc-alert bc-alert-success" role="alert"></div>
+                            <div id="bookingAlert" class="bc-alert bc-alert-danger" role="alert" aria-live="polite"></div>
+                            <div id="bookingSuccess" class="bc-alert bc-alert-success" role="status" aria-live="polite"></div>
 
                             <form id="reservationForm" onsubmit="return false;">
                                 <div class="row g-3 mb-4">
@@ -887,8 +891,8 @@ class BrocodePortalController(http.Controller):
                                 <span class="bc-pill bc-pill-info">FR-02 &amp; FR-03</span>
                             </div>
 
-                            <div id="manageAlert" class="bc-alert bc-alert-danger" role="alert"></div>
-                            <div id="manageSuccess" class="bc-alert bc-alert-success" role="alert"></div>
+                            <div id="manageAlert" class="bc-alert bc-alert-danger" role="alert" aria-live="polite"></div>
+                            <div id="manageSuccess" class="bc-alert bc-alert-success" role="status" aria-live="polite"></div>
 
                             <div class="row g-3 mb-3">
                                 <div class="col-md-6">
@@ -929,11 +933,11 @@ class BrocodePortalController(http.Controller):
                                         <h6 class="fw-bold bc-gold mb-2"><i class="fa-solid fa-arrows-rotate me-2"></i>Reschedule Jadwal (FR-02)</h6>
                                         <p class="small bc-text-secondary mb-3">Maksimal {max_reschedule}x perubahan, minimal H-{min_advance_hours} jam.</p>
                                         <div class="mb-2">
-                                            <label class="small bc-text-secondary mb-1">Tanggal Baru</label>
+                                            <label class="small bc-text-secondary mb-1" for="rescheduleDate">Tanggal Baru</label>
                                             <input type="date" class="form-control bc-input form-control-sm" id="rescheduleDate">
                                         </div>
                                         <div class="mb-3">
-                                            <label class="small bc-text-secondary mb-1">Jam Baru (WIB)</label>
+                                            <label class="small bc-text-secondary mb-1" for="rescheduleTime">Jam Baru (WIB)</label>
                                             <input type="time" class="form-control bc-input form-control-sm" id="rescheduleTime" value="15:00">
                                         </div>
                                         <button type="button" class="btn bc-btn-outline-gold w-100 btn-sm" onclick="rescheduleBooking()">
@@ -947,7 +951,7 @@ class BrocodePortalController(http.Controller):
                                             <h6 class="fw-bold mb-2" style="color: var(--danger-text);"><i class="fa-solid fa-ban me-2"></i>Batalkan Reservasi (FR-03)</h6>
                                             <p class="small bc-text-secondary mb-3">Slot yang dibatalkan akan langsung terbuka kembali.</p>
                                             <div class="mb-3">
-                                                <label class="small bc-text-secondary mb-1">Alasan Pembatalan (Wajib)</label>
+                                                <label class="small bc-text-secondary mb-1" for="cancelReason">Alasan Pembatalan (Wajib)</label>
                                                 <input type="text" class="form-control bc-input form-control-sm" id="cancelReason" placeholder="Contoh: Ada keperluan mendadak">
                                             </div>
                                         </div>
@@ -972,8 +976,8 @@ class BrocodePortalController(http.Controller):
                                 <span class="bc-pill bc-pill-info">FR-04</span>
                             </div>
 
-                            <div id="profileAlert" class="bc-alert bc-alert-danger" role="alert"></div>
-                            <div id="profileSuccess" class="bc-alert bc-alert-success" role="alert"></div>
+                            <div id="profileAlert" class="bc-alert bc-alert-danger" role="alert" aria-live="polite"></div>
+                            <div id="profileSuccess" class="bc-alert bc-alert-success" role="status" aria-live="polite"></div>
 
                             <div class="row g-3 mb-3">
                                 <div class="col-md-6">
@@ -1136,7 +1140,7 @@ class BrocodePortalController(http.Controller):
                 if (data.status === 'success' && data.data.length > 0) {{
                     countLabel.innerText = `${{data.data.length}} slot tersedia`;
                     container.innerHTML = data.data.map(s =>
-                        `<button type="button" class="bc-slot-btn" onclick="selectSlot(this, '${{s.datetime}}', '${{s.time}}')">${{s.time}} WIB</button>`
+                        `<button type="button" class="bc-slot-btn" aria-pressed="false" aria-label="Pilih slot pukul ${{s.time}} WIB" onclick="selectSlot(this, '${{s.datetime}}', '${{s.time}}')">${{s.time}} WIB</button>`
                     ).join('');
                 }} else {{
                     countLabel.innerText = '0 slot';
@@ -1148,8 +1152,12 @@ class BrocodePortalController(http.Controller):
         }}
 
         function selectSlot(el, datetimeStr, timeStr) {{
-            document.querySelectorAll('.bc-slot-btn').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.bc-slot-btn').forEach(p => {{
+                p.classList.remove('active');
+                p.setAttribute('aria-pressed', 'false');
+            }});
             el.classList.add('active');
+            el.setAttribute('aria-pressed', 'true');
             document.getElementById('selectedTime').value = datetimeStr;
             document.getElementById('sumTime').innerText = `${{document.getElementById('targetDate').value}} · ${{timeStr}} WIB`;
             const st = document.getElementById('summaryStatus');

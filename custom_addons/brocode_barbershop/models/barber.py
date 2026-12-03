@@ -135,3 +135,40 @@ class Barber(models.Model):
                     })
                 current_hour += slot_hours
         return available_slots
+
+    def report_absence(self, target_date, reason, proof=None, proof_filename=None):
+        self.ensure_one()
+        schedules = self.env['brocode.barber.schedule'].search([
+            ('barber_id', '=', self.id),
+            ('schedule_date', '=', target_date),
+        ])
+        vals = {'absence_reason': reason}
+        if proof:
+            vals['absence_proof'] = proof
+        if proof_filename:
+            vals['absence_proof_filename'] = proof_filename
+        if schedules:
+            schedules.write(vals)
+            schedules.action_mark_on_leave()
+            return schedules
+        vals.update({
+            'barber_id': self.id,
+            'branch_id': self.branch_id.id,
+            'schedule_date': target_date,
+            'start_time': 10.0,
+            'end_time': 21.0,
+            'availability_status': 'available',
+        })
+        sched = self.env['brocode.barber.schedule'].create(vals)
+        sched.action_mark_on_leave()
+        return sched
+
+    def reportAbsence(self, target_date, reason, proof=None, proof_filename=None):
+        return self.report_absence(target_date, reason, proof=proof, proof_filename=proof_filename)
+
+    def update_active_status(self, status):
+        self.write({'is_active': bool(status)})
+        return True
+
+    def updateActiveStatus(self, status):
+        return self.update_active_status(status)

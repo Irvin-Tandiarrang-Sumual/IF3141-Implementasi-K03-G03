@@ -1,7 +1,10 @@
+import json
+
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 
 CLOSING_OVERTIME_THRESHOLD_HOURS = 21.5
+OPENING_ONTIME_THRESHOLD_HOURS = 10.0
 
 
 class StoreReadiness(models.Model):
@@ -82,13 +85,55 @@ class StoreReadiness(models.Model):
     checklist_cleanliness = fields.Boolean(string='Cutting Area Cleanliness Checked', default=False)
     checklist_sterilization = fields.Boolean(string='Tools & Razors Sterilized', default=False)
     checklist_cash_register = fields.Boolean(string='Cash Register Float Prepared', default=False)
+    checklist_ac_lights = fields.Boolean(string='AC, Lights & Background Audio Checked', default=False)
+    checklist_towels = fields.Boolean(string='Clean Towels & Aprons Ready', default=False)
+    checklist_pos_reconciled = fields.Boolean(string='Cash & POS Reconciled (Closing)', default=False)
+    opening_punctuality = fields.Selection(
+        selection=[
+            ('OnTime', 'On Time (<= 10:00 WIB)'),
+            ('LateOpening', 'Late Opening (> 10:00 WIB)'),
+        ],
+        string='Opening Punctuality',
+        compute='_compute_opening_punctuality',
+        store=True,
+    )
+    checklist_data_json = fields.Text(
+        string='Checklist Snapshot (JSON)',
+        compute='_compute_checklist_data_json',
+        store=True,
+    )
     readiness_photo = fields.Binary(string='Store Condition Photo Proof', attachment=True)
+    facility_notes = fields.Text(string='Facility Issues / Maintenance Notes', tracking=True)
     overtime_notes = fields.Text(string='Overtime Justification Notes', tracking=True)
     display_name = fields.Char(string='Checklist Reference', compute='_compute_display_name', store=True)
 
     _sql_constraints = [
         ('branch_date_unique', 'unique(branch_id, record_date)', 'A readiness inspection record for this branch and date already exists!'),
     ]
+
+    @api.depends('opening_time')
+    def _compute_opening_punctuality(self):
+        for record in self:
+            record.opening_punctuality = 'OnTime' if (record.opening_time or 0.0) <= OPENING_ONTIME_THRESHOLD_HOURS else 'LateOpening'
+
+    @api.depends(
+        'checklist_cleanliness',
+        'checklist_sterilization',
+        'checklist_cash_register',
+        'checklist_ac_lights',
+        'checklist_towels',
+        'checklist_pos_reconciled',
+    )
+    def _compute_checklist_data_json(self):
+        for record in self:
+            record.checklist_data_json = json.dumps({
+                'cleanliness': bool(record.checklist_cleanliness),
+                'sterilization': bool(record.checklist_sterilization),
+                'cash_register': bool(record.checklist_cash_register),
+                'ac_lights_audio': bool(record.checklist_ac_lights),
+                'clean_towels': bool(record.checklist_towels),
+                'pos_reconciled': bool(record.checklist_pos_reconciled),
+            })
 
     @api.depends('branch_id.name', 'record_date')
     def _compute_display_name(self):

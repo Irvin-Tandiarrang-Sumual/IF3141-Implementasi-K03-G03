@@ -1,6 +1,7 @@
 from . import branch
 from . import customer
 from . import system_config
+from . import executive_report_wizard
 from . import system_user
 from . import barber
 from . import service

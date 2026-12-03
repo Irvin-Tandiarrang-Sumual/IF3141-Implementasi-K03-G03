@@ -79,6 +79,26 @@ class Customer(models.Model):
             self.write(vals)
         return self
 
+    @api.model
+    def register_customer(self, name, phone_number, email=None, style_preferences=None):
+        cleaned_phone = re.sub(r'[\s\-+]', '', str(phone_number or ''))
+        existing = self.search([('phone_number', '=', cleaned_phone)], limit=1)
+        if existing:
+            return existing
+        vals = {
+            'name': name,
+            'phone_number': cleaned_phone,
+        }
+        if email:
+            vals['email'] = email
+        if style_preferences:
+            vals['style_preferences'] = style_preferences
+        return self.create(vals)
+
+    @api.model
+    def registerCustomer(self, name, phone_number, email=None, style_preferences=None):
+        return self.register_customer(name, phone_number, email=email, style_preferences=style_preferences)
+
     def increment_visit_count(self):
         for record in self:
             record.total_visits += 1

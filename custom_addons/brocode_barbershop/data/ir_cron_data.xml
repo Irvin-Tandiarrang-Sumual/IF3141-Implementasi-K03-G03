@@ -34,9 +34,29 @@
         <field name="name">Brocode: Flag Overdue Meeting Action Items (FR-15)</field>
         <field name="model_id" ref="model_brocode_action_item"/>
         <field name="state">code</field>
-        <field name="code">model.search([('status', 'in', ['Assigned', 'InProgress'])]).check_overdue_status()</field>
+        <field name="code">model.search([('status', 'in', ['Assigned', 'InProgress'])]).check_overdue_status(); model.action_send_deadline_reminders()</field>
         <field name="interval_number">1</field>
         <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+
+    <record id="ir_cron_brocode_meeting_minutes_sla" model="ir.cron">
+        <field name="name">Brocode: Check 24h Meeting Minutes Finalization SLA (FR-14)</field>
+        <field name="model_id" ref="model_brocode_meeting_agenda"/>
+        <field name="state">code</field>
+        <field name="code">model.action_check_minutes_sla_24h()</field>
+        <field name="interval_number">6</field>
+        <field name="interval_type">hours</field>
+        <field name="active">True</field>
+    </record>
+
+    <record id="ir_cron_brocode_quarterly_rbac_audit" model="ir.cron">
+        <field name="name">Brocode: Quarterly RBAC Access Audit Reminder (CR-4)</field>
+        <field name="model_id" ref="model_brocode_audit_log"/>
+        <field name="state">code</field>
+        <field name="code">model.action_quarterly_rbac_audit_reminder()</field>
+        <field name="interval_number">3</field>
+        <field name="interval_type">months</field>
         <field name="active">True</field>
     </record>
 </odoo>

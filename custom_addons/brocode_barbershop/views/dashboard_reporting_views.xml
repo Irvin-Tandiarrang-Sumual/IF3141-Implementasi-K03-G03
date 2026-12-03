@@ -1,5 +1,128 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Unified Operational Branch Dashboard Kanban View (FR-16) -->
+    <record id="brocode_branch_dashboard_view_kanban" model="ir.ui.view">
+        <field name="name">brocode.branch.dashboard.view.kanban</field>
+        <field name="model">brocode.branch</field>
+        <field name="arch" type="xml">
+            <kanban create="false" class="o_kanban_dashboard">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="seating_capacity"/>
+                <field name="min_barber_quota"/>
+                <field name="active_barbers_today"/>
+                <field name="is_understaffed_today"/>
+                <field name="today_bookings_count"/>
+                <field name="today_in_service_count"/>
+                <field name="chair_occupancy_rate"/>
+                <field name="today_readiness_label"/>
+                <field name="low_stock_items_count"/>
+                <field name="petty_cash_balance"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong class="fs-5"><field name="name"/></strong>
+                                <span class="badge text-bg-dark"><field name="code"/></span>
+                            </div>
+
+                            <div t-if="record.is_understaffed_today.raw_value" class="alert alert-danger py-1 px-2 mb-2 small" role="alert">
+                                <strong>UNDERSTAFFED ALERT (FR-07):</strong>
+                                <field name="active_barbers_today"/> / <field name="min_barber_quota"/> active barbers today!
+                            </div>
+                            <div t-if="record.low_stock_items_count.raw_value &gt; 0" class="alert alert-warning py-1 px-2 mb-2 small" role="alert">
+                                <strong>LOW STOCK ALERT:</strong> <field name="low_stock_items_count"/> item(s) below safety stock.
+                            </div>
+
+                            <div class="row g-2 text-center my-2">
+                                <div class="col-6">
+                                    <div class="border rounded p-2 bg-light">
+                                        <div class="small text-muted">Chair Occupancy</div>
+                                        <div class="fs-5 fw-bold text-primary">
+                                            <field name="chair_occupancy_rate"/>%
+                                        </div>
+                                        <div class="small text-muted">
+                                            <field name="today_in_service_count"/> / <field name="seating_capacity"/> chairs
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="border rounded p-2 bg-light">
+                                        <div class="small text-muted">Today's Bookings</div>
+                                        <div class="fs-5 fw-bold text-success"><field name="today_bookings_count"/></div>
+                                        <div class="small text-muted">Confirmed / Done</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="border rounded p-2 bg-light">
+                                        <div class="small text-muted">Store Readiness</div>
+                                        <div class="fw-bold"><field name="today_readiness_label"/></div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="border rounded p-2 bg-light">
+                                        <div class="small text-muted">Active Barbers</div>
+                                        <div class="fw-bold">
+                                            <field name="active_barbers_today"/> / <field name="min_barber_quota"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-2 mt-3">
+                                <button name="action_view_reservations" type="object" class="btn btn-sm btn-primary flex-fill">Bookings</button>
+                                <button name="action_view_procurements" type="object" class="btn btn-sm btn-secondary flex-fill">POs</button>
+                                <button name="action_audit_staffing_quota_ui" type="object" class="btn btn-sm btn-outline-danger flex-fill">Audit Quota</button>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="brocode_operational_dashboard_action" model="ir.actions.act_window">
+        <field name="name">Operational Branch Dashboard (FR-16)</field>
+        <field name="res_model">brocode.branch</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="view_id" ref="brocode_branch_dashboard_view_kanban"/>
+        <field name="domain">[('is_active', '=', True)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Real-time operational metrics across all Brocode Barbershop branches</p>
+        </field>
+    </record>
+
+    <!-- Executive Report Wizard Form View (FR-17 PDF + XLSX) -->
+    <record id="brocode_executive_report_wizard_view_form" model="ir.ui.view">
+        <field name="name">brocode.executive.report.wizard.view.form</field>
+        <field name="model">brocode.executive.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Executive Business &amp; Financial Report (FR-17)">
+                <group>
+                    <group string="Reporting Period">
+                        <field name="start_date"/>
+                        <field name="end_date"/>
+                    </group>
+                    <group string="Branch Scope">
+                        <field name="branch_id" placeholder="All Branches (Consolidated)"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_export_pdf" type="object" string="Export PDF Report" class="btn-primary"/>
+                    <button name="action_export_xlsx" type="object" string="Export Excel (.xlsx)" class="btn-success"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="brocode_executive_report_wizard_action" model="ir.actions.act_window">
+        <field name="name">Executive Report (PDF &amp; Excel)</field>
+        <field name="res_model">brocode.executive.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
     <record id="brocode_reservation_report_action" model="ir.actions.act_window">
         <field name="name">Reservation Analytics</field>
         <field name="res_model">brocode.reservation</field>

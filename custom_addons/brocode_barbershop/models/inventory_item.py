@@ -56,3 +56,32 @@ class InventoryItem(models.Model):
                 raise ValidationError(_("Current stock quantity cannot be negative."))
             if record.estimated_price < 0:
                 raise ValidationError(_("Estimated unit cost cannot be negative."))
+
+    def update_stock(self, qty_change):
+        for record in self:
+            new_qty = record.current_stock + int(qty_change)
+            if new_qty < 0:
+                raise ValidationError(_("Stock update would result in negative inventory for %s.") % record.name)
+            record.write({'current_stock': new_qty})
+            record.check_low_stock_alert()
+        return True
+
+    def updateStock(self, qty_change):
+        return self.update_stock(qty_change)
+
+    def check_low_stock_alert(self):
+        alerts = []
+        for record in self:
+            record._compute_is_low_stock()
+            if record.is_low_stock:
+                msg = _("LOW STOCK ALERT: Item %s has %d %s remaining (minimum safety stock: %d).") % (
+                    record.name,
+                    record.current_stock,
+                    record.unit,
+                    record.min_stock,
+                )
+                alerts.append(msg)
+        return alerts
+
+    def checkLowStockAlert(self):
+        return self.check_low_stock_alert()

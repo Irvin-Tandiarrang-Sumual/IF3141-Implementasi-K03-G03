@@ -1,3 +1,5 @@
+from datetime import datetime, time
+
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 
@@ -51,6 +53,11 @@ class Branch(models.Model):
     reservation_count = fields.Integer(string='Reservation Count', compute='_compute_counts')
     procurement_count = fields.Integer(string='PO Count', compute='_compute_counts')
     expense_count = fields.Integer(string='Expense Count', compute='_compute_counts')
+    today_bookings_count = fields.Integer(string="Today's Bookings", compute='_compute_operational_dashboard')
+    today_in_service_count = fields.Integer(string='Chairs Currently Occupied', compute='_compute_operational_dashboard')
+    chair_occupancy_rate = fields.Float(string='Chair Occupancy (%)', compute='_compute_operational_dashboard')
+    today_readiness_label = fields.Char(string='Store Readiness Today', compute='_compute_operational_dashboard')
+    low_stock_items_count = fields.Integer(string='Low Stock Alerts', compute='_compute_operational_dashboard')
 
     _sql_constraints = [
         ('code_unique', 'unique(code)', 'Branch code must be unique!'),
@@ -96,6 +103,75 @@ class Branch(models.Model):
             count = len(barbers_by_branch.get(record.id, set()))
             record.active_barbers_today = count
             record.is_understaffed_today = count < record.min_barber_quota
+
+    def _compute_operational_dashboard(self):
+        today = fields.Date.context_today(self)
+        day_start = datetime.combine(today, time.min)
+        day_end = datetime.combine(today, time.max)
+        Reservation = self.env['brocode.reservation'].sudo()
+        Readiness = self.env['brocode.store.readiness'].sudo()
+        Inventory = self.env['brocode.inventory.item'].sudo()
+
+        low_stock_count = Inventory.search_count([('is_low_stock', '=', True), ('is_active', '=', True)])
+        for record in self:
+            today_res = Reservation.search([
+                ('branch_id', '=', record.id),
+                ('service_time', '>=', day_start),
+                ('service_time', '<=', day_end),
+                ('reservation_status', 'in', ['Confirmed', 'InService', 'Completed']),
+            ])
+            in_service = len([r for r in today_res if r.reservation_status == 'InService'])
+            record.today_bookings_count = len(today_res)
+            record.today_in_service_count = in_service
+            cap = record.seating_capacity or 1
+            record.chair_occupancy_rate = round(min(100.0, (in_service / cap) * 100.0), 1)
+            rd = Readiness.search([('branch_id', '=', record.id), ('record_date', '=', today)], limit=1)
+            if not rd:
+                record.today_readiness_label = 'Not Started'
+            elif rd.closing_status in ('ClosedOnTime', 'ClosedOvertime'):
+                record.today_readiness_label = rd.closing_status
+            else:
+                record.today_readiness_label = rd.opening_status
+            record.low_stock_items_count = low_stock_count
+
+    def get_branch_info(self):
+        self.ensure_one()
+        return {
+            'id': self.id,
+            'code': self.code,
+            'name': self.name,
+            'address': self.address,
+            'phone_number': self.phone_number,
+            'seating_capacity': self.seating_capacity,
+            'min_barber_quota': self.min_barber_quota,
+            'operating_hours': self.operating_hours,
+            'petty_cash_balance': self.petty_cash_balance,
+            'is_active': self.is_active,
+        }
+
+    def getBranchInfo(self):
+        return self.get_branch_info()
+
+    def get_branch_dashboard(self, target_date=None):
+        self.ensure_one()
+        self._compute_today_staffing()
+        self._compute_operational_dashboard()
+        return {
+            'branch_code': self.code,
+            'branch_name': self.name,
+            'seating_capacity': self.seating_capacity,
+            'today_in_service_count': self.today_in_service_count,
+            'chair_occupancy_rate': self.chair_occupancy_rate,
+            'today_bookings_count': self.today_bookings_count,
+            'today_readiness_status': self.today_readiness_label,
+            'active_barbers_today': self.active_barbers_today,
+            'min_barber_quota': self.min_barber_quota,
+            'is_understaffed_today': self.is_understaffed_today,
+            'low_stock_items_count': self.low_stock_items_count,
+        }
+
+    def getBranchDashboard(self, target_date=None):
+        return self.get_branch_dashboard(target_date=target_date)
 
     @api.constrains('seating_capacity', 'min_barber_quota', 'petty_cash_balance')
     def _check_seating_capacity(self):

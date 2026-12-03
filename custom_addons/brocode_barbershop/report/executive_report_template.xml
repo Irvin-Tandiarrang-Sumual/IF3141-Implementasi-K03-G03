@@ -114,4 +114,165 @@
             </t>
         </t>
     </template>
+
+    <!-- Consolidated Period Executive Report PDF (FR-17) -->
+    <template id="report_executive_period_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="w">
+                <t t-set="data" t-value="w.get_report_data()"/>
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: sans-serif; color: #212529;">
+                        <div class="row mb-4 pb-2 border-bottom">
+                            <div class="col-8 d-flex align-items-center">
+                                <img src="/brocode_barbershop/static/src/img/brocode_logo.jpg" alt="Brocode Logo" style="height: 64px; width: 64px; object-fit: cover; border-radius: 10px; margin-right: 16px;"/>
+                                <div>
+                                    <h2 class="text-primary font-weight-bold mb-1">BROCODE BARBERSHOP</h2>
+                                    <h4 class="mb-1">Consolidated Executive Performance Report</h4>
+                                    <p class="text-muted mb-0">Scope: <strong><t t-esc="data['scope_label']"/></strong> | Period: <strong><t t-esc="data['period_start']"/> s.d. <t t-esc="data['period_end']"/></strong></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div t-if="not data['has_transactions']" class="alert alert-info">
+                            Tidak ada data transaksi pada rentang periode yang dipilih.
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-3"><div class="card p-2 bg-light border"><small class="text-muted">GROSS REVENUE</small><h4>IDR <t t-esc="'{0:,.2f}'.format(data['gross_revenue'])"/></h4></div></div>
+                            <div class="col-3"><div class="card p-2 bg-light border"><small class="text-muted">TOTAL COSTS</small><h4>IDR <t t-esc="'{0:,.2f}'.format(data['total_expenses'])"/></h4></div></div>
+                            <div class="col-3"><div class="card p-2 bg-light border"><small class="text-muted">NET PROFIT</small><h4>IDR <t t-esc="'{0:,.2f}'.format(data['net_profit'])"/></h4></div></div>
+                            <div class="col-3"><div class="card p-2 bg-light border"><small class="text-muted">NET MARGIN</small><h4><t t-esc="'{0:.2f}%'.format(data['net_profit_margin'])"/></h4></div></div>
+                        </div>
+
+                        <h5>1. Branch Performance Breakdown</h5>
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead>
+                                <tr>
+                                    <th>Branch</th>
+                                    <th>Visits</th>
+                                    <th>Revenue (IDR)</th>
+                                    <th>PO Spend (IDR)</th>
+                                    <th>Expenses (IDR)</th>
+                                    <th>Net Profit (IDR)</th>
+                                    <th>Readiness Compliance</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="data['branch_breakdown']" t-as="b">
+                                    <tr>
+                                        <td><t t-esc="b['branch_name']"/> (<t t-esc="b['branch_code']"/>)</td>
+                                        <td><t t-esc="b['completed_visits']"/></td>
+                                        <td><t t-esc="'{0:,.0f}'.format(b['gross_revenue'])"/></td>
+                                        <td><t t-esc="'{0:,.0f}'.format(b['po_expenses'])"/></td>
+                                        <td><t t-esc="'{0:,.0f}'.format(b['reimbursement_expenses'])"/></td>
+                                        <td><t t-esc="'{0:,.0f}'.format(b['net_profit'])"/></td>
+                                        <td><t t-esc="'{0:.1f}%'.format(b['readiness_compliance_rate'])"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <h5>2. Governance &amp; Operational Compliance</h5>
+                        <p>
+                            <strong>Store Readiness On-Time Rate:</strong> <t t-esc="'{0:.1f}%'.format(data['readiness_compliance_rate'])"/> |
+                            <strong>Meeting Action Items Completed:</strong> <t t-esc="data['action_items_done']"/> / <t t-esc="data['action_items_total']"/> (<t t-esc="'{0:.1f}%'.format(data['action_items_completion_rate'])"/>)
+                        </p>
+
+                        <t t-call="brocode_barbershop.report_brocode_signature_block"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Official Purchase Order PDF (FR-09) -->
+    <template id="report_purchase_order_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="po">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: sans-serif; color: #212529;">
+                        <div class="row mb-4 pb-2 border-bottom">
+                            <div class="col-8 d-flex align-items-center">
+                                <img src="/brocode_barbershop/static/src/img/brocode_logo.jpg" alt="Brocode Logo" style="height: 60px; width: 60px; object-fit: cover; border-radius: 10px; margin-right: 14px;"/>
+                                <div>
+                                    <h3 class="text-primary mb-0">BROCODE BARBERSHOP</h3>
+                                    <h5 class="mb-0">OFFICIAL PURCHASE ORDER</h5>
+                                </div>
+                            </div>
+                            <div class="col-4 text-right">
+                                <p class="mb-0"><strong>PO No:</strong> <span t-field="po.name"/></p>
+                                <p class="mb-0"><strong>Date:</strong> <span t-field="po.submission_date"/></p>
+                                <p class="mb-0"><strong>Status:</strong> <span t-field="po.po_status"/></p>
+                            </div>
+                        </div>
+                        <p><strong>Branch:</strong> <span t-field="po.branch_id.name"/> | <strong>Requested By:</strong> <span t-field="po.requested_by.name"/> | <strong>Approved By:</strong> <span t-field="po.approved_by.name"/></p>
+                        <table class="table table-sm table-bordered mt-3">
+                            <thead>
+                                <tr><th>Item</th><th>Qty</th><th>Unit Cost (IDR)</th><th>Subtotal (IDR)</th></tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="po.line_ids" t-as="line">
+                                    <tr>
+                                        <td><span t-field="line.item_id.name"/></td>
+                                        <td><span t-field="line.quantity"/></td>
+                                        <td><span t-esc="'{0:,.2f}'.format(line.unit_price)"/></td>
+                                        <td><span t-esc="'{0:,.2f}'.format(line.subtotal)"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <h4 class="text-right mt-3">Total Budget: IDR <span t-esc="'{0:,.2f}'.format(po.total_budget)"/></h4>
+                        <t t-call="brocode_barbershop.report_brocode_signature_block"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Official Monthly Meeting Minutes PDF (FR-14) -->
+    <template id="report_meeting_minutes_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="m">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: sans-serif; color: #212529;">
+                        <div class="row mb-4 pb-2 border-bottom">
+                            <div class="col-8 d-flex align-items-center">
+                                <img src="/brocode_barbershop/static/src/img/brocode_logo.jpg" alt="Brocode Logo" style="height: 60px; width: 60px; object-fit: cover; border-radius: 10px; margin-right: 14px;"/>
+                                <div>
+                                    <h3 class="text-primary mb-0">BROCODE BARBERSHOP</h3>
+                                    <h5 class="mb-0">MONTHLY MEETING MINUTES (RISALAH RAPAT)</h5>
+                                </div>
+                            </div>
+                            <div class="col-4 text-right">
+                                <p class="mb-0"><strong>Ref:</strong> <span t-field="m.code"/></p>
+                                <p class="mb-0"><strong>Date:</strong> <span t-field="m.meeting_date"/></p>
+                                <p class="mb-0"><strong>Status:</strong> <span t-field="m.status"/></p>
+                            </div>
+                        </div>
+                        <h4><span t-field="m.title"/></h4>
+                        <p><strong>Location:</strong> <span t-field="m.location"/> | <strong>Chaired By:</strong> <span t-field="m.chaired_by.name"/></p>
+                        <p><strong>Attendees:</strong> <span t-field="m.attendees"/></p>
+                        <h5 class="mt-3">Minutes &amp; Strategic Decisions</h5>
+                        <div class="p-3 border bg-light mb-4"><span t-field="m.summary"/></div>
+                        <h5>Follow-Up Action Items</h5>
+                        <table class="table table-sm table-bordered">
+                            <thead><tr><th>Code</th><th>Task Description</th><th>PIC</th><th>Deadline</th><th>Status</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="m.action_item_ids" t-as="ai">
+                                    <tr>
+                                        <td><span t-field="ai.code"/></td>
+                                        <td><span t-field="ai.task_description"/></td>
+                                        <td><span t-field="ai.assigned_to.name"/></td>
+                                        <td><span t-field="ai.deadline"/></td>
+                                        <td><span t-field="ai.status"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <t t-call="brocode_barbershop.report_brocode_signature_block"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
 </odoo>

@@ -24,3 +24,24 @@ class Service(models.Model):
                 raise ValidationError(_("Service duration must be a positive integer (> 0)."))
             if record.price < 0:
                 raise ValidationError(_("Service price cannot be negative (>= 0)."))
+
+    def get_service_details(self):
+        self.ensure_one()
+        return {
+            'id': self.id,
+            'name': self.name,
+            'description': self.description or '',
+            'duration_minutes': self.duration_minutes,
+            'price': self.price,
+            'is_active': self.is_active,
+        }
+
+    def getServiceDetails(self):
+        return self.get_service_details()
+
+    def calculate_service_price(self, quantity=1):
+        self.ensure_one()
+        return float(self.price) * max(1, int(quantity))
+
+    def calculateServicePrice(self, quantity=1):
+        return self.calculate_service_price(quantity=quantity)

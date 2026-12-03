@@ -24,5 +24,21 @@
             <field name="padding">4</field>
             <field name="company_id" eval="False"/>
         </record>
+
+        <record id="seq_brocode_meeting_agenda" model="ir.sequence">
+            <field name="name">Brocode Meeting Agenda Sequence</field>
+            <field name="code">brocode.meeting.agenda</field>
+            <field name="prefix">AGD-%(year)s%(month)s-</field>
+            <field name="padding">3</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_brocode_action_item" model="ir.sequence">
+            <field name="name">Brocode Action Item Sequence</field>
+            <field name="code">brocode.action.item</field>
+            <field name="prefix">TASK-%(year)s%(month)s-</field>
+            <field name="padding">3</field>
+            <field name="company_id" eval="False"/>
+        </record>
     </data>
 </odoo>

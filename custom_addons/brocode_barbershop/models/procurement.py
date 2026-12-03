@@ -224,7 +224,7 @@ class ProcurementPO(models.Model):
             if record.po_status not in ('Approved', 'Ordered'):
                 raise UserError(_("Goods receipt can only be validated for approved or ordered POs."))
             for line in record.line_ids:
-                line.item_id.current_stock += line.quantity
+                line.item_id.update_stock(line.quantity)
             record.write({'po_status': 'Received'})
             if 'brocode.audit.log' in self.env:
                 self.env['brocode.audit.log'].log_event(
@@ -236,6 +236,24 @@ class ProcurementPO(models.Model):
                     branch_id=record.branch_id.id,
                 )
         return True
+
+    def add_item(self, item_id, qty, price=None):
+        self.ensure_one()
+        item = self.env['brocode.inventory.item'].browse(int(item_id))
+        if not item.exists():
+            raise ValidationError(_("Inventory item not found."))
+        unit_price = float(price) if price is not None else item.estimated_price
+        line = self.env['brocode.procurement.line'].create({
+            'po_id': self.id,
+            'item_id': item.id,
+            'quantity': int(qty),
+            'unit_price': unit_price,
+        })
+        self._compute_total_budget()
+        return line
+
+    def addItem(self, item_id, qty, price=None):
+        return self.add_item(item_id, qty, price=price)
 
     def confirm_goods_received(self):
         return self.action_receive()

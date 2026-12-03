@@ -433,3 +433,122 @@ class TestAuditFixesRegressionUnit(TransactionCase):
         })
         sched.action_mark_on_leave()
         self.assertEqual(sched.availability_status, 'on_leave')
+
+    def test_p2_executive_report_wizard_and_xlsx_export(self):
+        import base64
+        import io
+        import zipfile
+        # Inverted dates rejected
+        with self.assertRaises(ValidationError):
+            self.env['brocode.executive.report.wizard'].create({
+                'start_date': date(2026, 10, 31),
+                'end_date': date(2026, 10, 1),
+            })
+
+        # Valid period + XLSX generation
+        self.env['brocode.reservation'].create({
+            'customer_id': self.customer.id,
+            'branch_id': self.branch.id,
+            'barber_id': self.barber.id,
+            'service_id': self.service.id,
+            'service_time': datetime(2026, 11, 10, 14, 0, 0),
+            'total_price': 120000.0,
+            'reservation_status': 'Completed',
+        })
+        wizard = self.env['brocode.executive.report.wizard'].create({
+            'start_date': date(2026, 11, 1),
+            'end_date': date(2026, 11, 30),
+            'branch_id': self.branch.id,
+        })
+        data = wizard.get_report_data()
+        self.assertEqual(data['gross_revenue'], 120000.0)
+        self.assertEqual(data['completed_visits'], 1)
+
+        action = wizard.action_export_xlsx()
+        self.assertEqual(action['type'], 'ir.actions.act_url')
+        self.assertTrue(wizard.report_filename.endswith('.xlsx'))
+        raw_xlsx = base64.b64decode(wizard.report_file)
+        with zipfile.ZipFile(io.BytesIO(raw_xlsx), 'r') as zf:
+            self.assertIn('xl/worksheets/sheet1.xml', zf.namelist())
+
+    def test_p2_operational_dashboard_and_store_readiness_checklist(self):
+        import json
+        rd = self.env['brocode.store.readiness'].create({
+            'branch_id': self.branch.id,
+            'record_date': date.today(),
+            'opening_time': 9.5,
+            'checklist_cleanliness': True,
+            'checklist_sterilization': True,
+            'checklist_cash_register': True,
+            'checklist_ac_lights': True,
+            'checklist_towels': True,
+            'facility_notes': 'All equipment normal',
+        })
+        rd._compute_opening_punctuality()
+        rd._compute_checklist_data_json()
+        self.assertEqual(rd.opening_punctuality, 'OnTime')
+        snapshot = json.loads(rd.checklist_data_json)
+        self.assertTrue(snapshot['ac_lights_audio'])
+        self.assertTrue(snapshot['clean_towels'])
+
+        rd.action_open_store()
+        dash = self.branch.getBranchDashboard()
+        self.assertEqual(dash['today_readiness_status'], 'StoreOpen')
+        self.assertIn('chair_occupancy_rate', dash)
+
+    def test_p2_meeting_sla_and_action_item_enhancements(self):
+        past_meeting = self.env['brocode.meeting.agenda'].create({
+            'title': 'Past SLA Meeting',
+            'meeting_date': date.today() - timedelta(days=2),
+            'attendees': 'Owner, GM',
+            'summary': 'Pending lock',
+            'status': 'scheduled',
+        })
+        sla_count = self.env['brocode.meeting.agenda'].action_check_minutes_sla_24h()
+        self.assertGreaterEqual(sla_count, 1)
+
+        meeting = self.env['brocode.meeting.agenda'].createAgenda(
+            title='Monthly Eval P2',
+            meeting_date=date.today(),
+            attendees='Owner, GM, Finance',
+            summary='Strategic decisions',
+        )
+        self.assertTrue(meeting.code)
+        meeting.action_start_meeting()
+        self.assertEqual(meeting.status, 'in_progress')
+        meeting.action_complete()
+        self.assertTrue(meeting.locked_at)
+
+        task = self.env['brocode.action.item'].create({
+            'meeting_id': meeting.id,
+            'assigned_to': self.user_barber.id,
+            'task_description': 'Prepare branch report',
+            'deadline': date.today() + timedelta(days=1),
+            'priority': 'high',
+        })
+        self.assertTrue(task.code)
+        rem_count = self.env['brocode.action.item'].action_send_deadline_reminders()
+        self.assertGreaterEqual(rem_count, 1)
+
+    def test_p3_class_diagram_contracts_and_quarterly_rbac_audit(self):
+        cust = self.env['brocode.customer'].registerCustomer('Andi Saputra', '081299001122')
+        self.assertEqual(cust.phone_number, '081299001122')
+        details = self.service.getServiceDetails()
+        self.assertEqual(details['duration_minutes'], 45)
+        self.assertEqual(self.service.calculateServicePrice(2), 120000.0)
+
+        item = self.env['brocode.inventory.item'].create({
+            'name': 'Pomade P3 Test',
+            'category': 'hair_care',
+            'unit': 'can',
+            'min_stock': 10,
+            'current_stock': 5,
+            'estimated_price': 45000.0,
+        })
+        alerts = item.checkLowStockAlert()
+        self.assertTrue(len(alerts) == 1)
+        item.updateStock(10)
+        self.assertEqual(item.current_stock, 15)
+
+        log = self.env['brocode.audit.log'].action_quarterly_rbac_audit_reminder()
+        self.assertEqual(log.record_ref, 'CR4-QUARTERLY-RBAC-AUDIT')

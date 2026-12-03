@@ -11,4 +11,36 @@
         <field name="binding_type">report</field>
         <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_gm')), (4, ref('brocode_barbershop.group_brocode_owner'))]"/>
     </record>
+
+    <record id="action_report_brocode_executive_period" model="ir.actions.report">
+        <field name="name">Consolidated Executive Performance Report (PDF)</field>
+        <field name="model">brocode.executive.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">brocode_barbershop.report_executive_period_template</field>
+        <field name="report_file">brocode_barbershop.report_executive_period</field>
+        <field name="print_report_name">'Executive_Report_' + str(object.start_date) + '_' + str(object.end_date)</field>
+        <field name="groups_id" eval="[(4, ref('brocode_barbershop.group_brocode_gm')), (4, ref('brocode_barbershop.group_brocode_owner'))]"/>
+    </record>
+
+    <record id="action_report_brocode_purchase_order" model="ir.actions.report">
+        <field name="name">Official Purchase Order (PDF)</field>
+        <field name="model">brocode.procurement.po</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">brocode_barbershop.report_purchase_order_template</field>
+        <field name="report_file">brocode_barbershop.report_purchase_order</field>
+        <field name="print_report_name">'PO_' + object.name</field>
+        <field name="binding_model_id" ref="model_brocode_procurement_po"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_brocode_meeting_minutes" model="ir.actions.report">
+        <field name="name">Official Meeting Minutes (PDF)</field>
+        <field name="model">brocode.meeting.agenda</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">brocode_barbershop.report_meeting_minutes_template</field>
+        <field name="report_file">brocode_barbershop.report_meeting_minutes</field>
+        <field name="print_report_name">'Minutes_' + (object.code or object.title)</field>
+        <field name="binding_model_id" ref="model_brocode_meeting_agenda"/>
+        <field name="binding_type">report</field>
+    </record>
 </odoo>

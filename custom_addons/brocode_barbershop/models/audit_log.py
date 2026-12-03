@@ -171,3 +171,13 @@ class AuditLog(models.Model):
         except Exception as exc:
             _logger.error("Failed to write audit log entry: %s", exc)
             return self.env['brocode.audit.log']
+
+    @api.model
+    def action_quarterly_rbac_audit_reminder(self):
+        active_users_count = self.env['res.users'].sudo().search_count([('active', '=', True)])
+        return self.log_event(
+            action_type='security_event',
+            model_name='res.users',
+            record_ref='CR4-QUARTERLY-RBAC-AUDIT',
+            details=f"Scheduled quarterly ISO/IEC 27001 RBAC access review reminder triggered. Active user accounts to audit: {active_users_count}.",
+        )

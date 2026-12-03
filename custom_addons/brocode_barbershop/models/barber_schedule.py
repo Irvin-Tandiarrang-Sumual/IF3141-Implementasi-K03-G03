@@ -239,3 +239,34 @@ class BarberSchedule(models.Model):
         for record in self:
             record.write({'availability_status': 'off_duty'})
         return True
+
+    def check_availability(self):
+        self.ensure_one()
+        return self.availability_status == 'available'
+
+    def checkAvailability(self):
+        return self.check_availability()
+
+    def lock_schedule_slot(self):
+        self.write({'availability_status': 'booked'})
+        return True
+
+    def lockScheduleSlot(self):
+        return self.lock_schedule_slot()
+
+    def release_schedule_slot(self):
+        self.write({'availability_status': 'available'})
+        return True
+
+    def releaseScheduleSlot(self):
+        return self.release_schedule_slot()
+
+    def detect_impacted_bookings(self):
+        self._scan_and_flag_impacted_reservations()
+        return self.env['brocode.reservation'].search([
+            ('barber_id', 'in', self.mapped('barber_id').ids),
+            ('is_impacted', '=', True),
+        ])
+
+    def detectImpactedBookings(self):
+        return self.detect_impacted_bookings()

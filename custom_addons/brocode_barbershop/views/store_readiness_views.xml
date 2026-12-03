@@ -41,18 +41,23 @@
                         </group>
                         <group string="Shift Timing">
                             <field name="opening_time" widget="float_time"/>
+                            <field name="opening_punctuality" widget="badge" decoration-success="opening_punctuality == 'OnTime'" decoration-warning="opening_punctuality == 'LateOpening'"/>
                             <field name="closing_time" widget="float_time"/>
                             <field name="closing_status" readonly="1"/>
                         </group>
                     </group>
-                    <group string="Opening Verification Checklist">
+                    <group string="Opening &amp; Closing Verification Checklist">
                         <group>
                             <field name="checklist_cleanliness"/>
                             <field name="checklist_sterilization"/>
                             <field name="checklist_cash_register"/>
+                            <field name="checklist_ac_lights"/>
+                            <field name="checklist_towels"/>
+                            <field name="checklist_pos_reconciled"/>
                         </group>
-                        <group string="Store Condition Photo Proof">
+                        <group string="Store Condition Photo &amp; Facility Notes">
                             <field name="readiness_photo" widget="image" class="oe_avatar"/>
+                            <field name="facility_notes" placeholder="Report AC, lighting, water, or equipment issues..."/>
                         </group>
                     </group>
                     <group string="Closing Overtime Justification (Required when closing exceeds threshold)" invisible="closing_time &lt;= overtime_threshold_hour and closing_status != 'ClosedOvertime'">

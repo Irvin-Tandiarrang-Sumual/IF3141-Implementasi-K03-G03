@@ -21,6 +21,8 @@
     <menuitem id="menu_brocode_audit_log" name="Audit Trail &amp; Compliance" parent="menu_brocode_management" sequence="30" action="brocode_audit_log_action" groups="group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
 
     <menuitem id="menu_brocode_reporting" name="Dashboards &amp; Reporting" parent="menu_brocode_root" sequence="45" groups="group_brocode_head_cashier,group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
+    <menuitem id="menu_brocode_operational_dashboard" name="Operational Branch Dashboard" parent="menu_brocode_reporting" sequence="5" action="brocode_operational_dashboard_action"/>
+    <menuitem id="menu_brocode_executive_report" name="Executive Report (PDF / XLSX)" parent="menu_brocode_reporting" sequence="8" action="brocode_executive_report_wizard_action" groups="group_brocode_gm,group_brocode_owner"/>
     <menuitem id="menu_brocode_report_reservations" name="Reservation Analytics" parent="menu_brocode_reporting" sequence="10" action="brocode_reservation_report_action"/>
     <menuitem id="menu_brocode_report_procurement" name="Procurement Analytics" parent="menu_brocode_reporting" sequence="20" action="brocode_procurement_report_action"/>
     <menuitem id="menu_brocode_report_expenses" name="Expense &amp; Cash Analytics" parent="menu_brocode_reporting" sequence="30" action="brocode_expense_report_action" groups="group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
