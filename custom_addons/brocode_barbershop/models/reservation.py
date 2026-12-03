@@ -215,6 +215,7 @@ class Reservation(models.Model):
         for record in self:
             if record.reservation_status not in ('SelectingSlot', 'Locked', 'Rescheduled'):
                 raise UserError(_("Reservation can only be confirmed from Selecting Slot, Locked, or Rescheduled states."))
+            prev_status = record.reservation_status
             record.write({'reservation_status': 'Confirmed'})
             if 'brocode.audit.log' in self.env:
                 self.env['brocode.audit.log'].log_event(
@@ -224,6 +225,8 @@ class Reservation(models.Model):
                     details=f"Reservation confirmed for customer {record.customer_id.name} on {record.service_time} (Barber: {record.barber_id.name}, Branch: {record.branch_id.name})",
                     res_id=record.id,
                     branch_id=record.branch_id.id,
+                    old_value=f"status={prev_status}",
+                    new_value="status=Confirmed",
                 )
         return True
 
@@ -245,6 +248,7 @@ class Reservation(models.Model):
         for record in self:
             if record.reservation_status in ('Completed', 'Cancelled'):
                 raise UserError(_("Completed or already cancelled reservations cannot be cancelled."))
+            prev_status = record.reservation_status
             record.write({'reservation_status': 'Cancelled'})
             if log_audit and 'brocode.audit.log' in self.env:
                 self.env['brocode.audit.log'].log_event(
@@ -254,6 +258,8 @@ class Reservation(models.Model):
                     details=f"Reservation cancelled. Reason: {record.cancellation_reason or 'Cancelled via system'}",
                     res_id=record.id,
                     branch_id=record.branch_id.id,
+                    old_value=f"status={prev_status}",
+                    new_value="status=Cancelled",
                 )
         return True
 

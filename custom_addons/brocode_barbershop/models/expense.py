@@ -217,6 +217,8 @@ class ExpenseClaim(models.Model):
                     details=f"Expense claim reimbursed by {self.env.user.name} amount IDR {record.amount:,.2f}",
                     res_id=record.id,
                     branch_id=record.branch_id.id,
+                    old_value="claim_status=Approved",
+                    new_value="claim_status=Reimbursed",
                 )
         return True
 

@@ -15,6 +15,7 @@
                        decoration-danger="action_type in ('cancel_booking', 'reject_po', 'security_event')"/>
                 <field name="user_id"/>
                 <field name="user_role"/>
+                <field name="ip_address" optional="show"/>
                 <field name="branch_id"/>
                 <field name="model_name"/>
                 <field name="details"/>
@@ -43,11 +44,20 @@
                         <group string="Actor &amp; Location">
                             <field name="user_id" readonly="1"/>
                             <field name="user_role" readonly="1"/>
+                            <field name="ip_address" readonly="1"/>
                             <field name="branch_id" readonly="1"/>
                         </group>
                     </group>
                     <group string="Audit Trail Event Details">
                         <field name="details" readonly="1" nolabel="1"/>
+                    </group>
+                    <group string="Data Change Snapshot (Before / After)">
+                        <group>
+                            <field name="old_value" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="new_value" readonly="1"/>
+                        </group>
                     </group>
                 </sheet>
             </form>

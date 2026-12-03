@@ -237,7 +237,13 @@ class BaseModel(metaclass=ModelMeta):
                 elif op == '<' and not (actual is not None and actual < expected):
                     match = False
                     break
+                elif op == '<=' and not (actual is not None and actual <= expected):
+                    match = False
+                    break
                 elif op == '>' and not (actual is not None and actual > expected):
+                    match = False
+                    break
+                elif op == '>=' and not (actual is not None and actual >= expected):
                     match = False
                     break
             if match:

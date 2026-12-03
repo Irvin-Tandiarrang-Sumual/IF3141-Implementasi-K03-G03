@@ -65,7 +65,7 @@ class MeetingAgenda(models.Model):
 
     def write(self, vals):
         for record in self:
-            if record.status == 'completed' and not ('status' in vals and len(vals) == 1):
+            if record.status == 'completed':
                 raise UserError(_("Finalized meeting minutes are immutable and cannot be modified."))
         return super().write(vals)
 

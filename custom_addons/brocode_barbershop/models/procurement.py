@@ -158,6 +158,7 @@ class ProcurementPO(models.Model):
         for record in self:
             if record.po_status not in ('Submitted', 'UnderReview'):
                 raise UserError(_("Only submitted or under-review procurement requests can be approved."))
+            prev_status = record.po_status
             record.write({
                 'po_status': 'Approved',
                 'approved_by': self.env.user.id,
@@ -170,6 +171,8 @@ class ProcurementPO(models.Model):
                     details=f"Procurement PO approved by {self.env.user.name}. Total: IDR {record.total_budget:,.2f}",
                     res_id=record.id,
                     branch_id=record.branch_id.id,
+                    old_value=f"po_status={prev_status}",
+                    new_value="po_status=Approved",
                 )
         return True
 

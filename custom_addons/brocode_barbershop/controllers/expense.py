@@ -21,7 +21,7 @@ class ExpenseApiController(BaseApiController):
             return self._error("Both 'branch_id' and 'amount' are required.")
 
         user, auth_error = self._authenticate_staff(
-            allowed_roles=['head_cashier', 'general_manager', 'owner', 'finance'],
+            allowed_roles=['cashier', 'head_cashier', 'general_manager', 'owner', 'finance'],
             target_branch_id=branch_id
         )
         if auth_error:
@@ -51,12 +51,21 @@ class ExpenseApiController(BaseApiController):
 
     @http.route('/api/v1/expenses', type='http', auth='public', methods=['GET'], csrf=False)
     def get_expenses(self, branch_id=None, status=None, **kwargs):
+        user, auth_error = self._authenticate_staff(
+            allowed_roles=['cashier', 'head_cashier', 'finance', 'general_manager', 'owner'],
+            target_branch_id=branch_id,
+        )
+        if auth_error:
+            return auth_error
+
         domain: list[DomainCriterion] = []
         if branch_id:
             try:
                 domain.append(('branch_id', '=', int(branch_id)))
             except ValueError:
                 return self._error("Invalid 'branch_id' integer format.")
+        elif getattr(user, 'role', '') in ('cashier', 'head_cashier') and user.branch_id:
+            domain.append(('branch_id', '=', user.branch_id.id))
         if status:
             domain.append(('claim_status', '=', status))
 

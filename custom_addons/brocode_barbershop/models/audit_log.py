@@ -2,6 +2,7 @@ import logging
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
+from odoo.http import request
 
 _logger = logging.getLogger(__name__)
 
@@ -87,6 +88,35 @@ class AuditLog(models.Model):
         required=True,
         readonly=True,
     )
+    ip_address = fields.Char(
+        string='IP Address',
+        readonly=True,
+        default='127.0.0.1',
+    )
+    old_value = fields.Text(
+        string='Before Value',
+        readonly=True,
+    )
+    new_value = fields.Text(
+        string='After Value',
+        readonly=True,
+    )
+
+    def init(self):
+        super().init()
+        self.env.cr.execute("""
+            CREATE OR REPLACE FUNCTION brocode_prevent_audit_log_mutation()
+            RETURNS TRIGGER AS $$
+            BEGIN
+                RAISE EXCEPTION 'Integritas Keamanan: Jejak audit bersifat permanen dan tidak dapat diubah atau dihapus oleh siapapun';
+            END;
+            $$ LANGUAGE plpgsql;
+
+            DROP TRIGGER IF EXISTS trg_brocode_audit_log_immutability ON brocode_audit_log;
+            CREATE TRIGGER trg_brocode_audit_log_immutability
+            BEFORE UPDATE OR DELETE ON brocode_audit_log
+            FOR EACH ROW EXECUTE FUNCTION brocode_prevent_audit_log_mutation();
+        """)
 
     def _load_records_write(self, values):
         return True
@@ -98,6 +128,18 @@ class AuditLog(models.Model):
         raise UserError(_("Audit trail records are permanent compliance archives and cannot be deleted."))
 
     @api.model
+    def _resolve_request_ip(self):
+        try:
+            if request and getattr(request, 'httprequest', None):
+                forwarded = request.httprequest.headers.get('X-Forwarded-For', '')
+                if forwarded:
+                    return forwarded.split(',')[0].strip()
+                return request.httprequest.remote_addr or '127.0.0.1'
+        except RuntimeError:
+            pass
+        return '127.0.0.1'
+
+    @api.model
     def log_event(
         self,
         action_type: str,
@@ -107,6 +149,9 @@ class AuditLog(models.Model):
         res_id: int | None = None,
         branch_id: int | None = None,
         user_id: int | None = None,
+        ip_address: str | None = None,
+        old_value: str | None = None,
+        new_value: str | None = None,
     ):
         vals = {
             'timestamp': fields.Datetime.now(),
@@ -117,6 +162,9 @@ class AuditLog(models.Model):
             'details': details,
             'res_id': res_id or 0,
             'branch_id': branch_id or False,
+            'ip_address': ip_address or self._resolve_request_ip(),
+            'old_value': old_value or '',
+            'new_value': new_value or '',
         }
         try:
             return self.sudo().create([vals])

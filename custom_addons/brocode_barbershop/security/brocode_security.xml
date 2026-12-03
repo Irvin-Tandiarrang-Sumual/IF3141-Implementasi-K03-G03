@@ -84,7 +84,7 @@
         <field name="name">Brocode Store Readiness: Branch Staff Isolation</field>
         <field name="model_id" ref="model_brocode_store_readiness"/>
         <field name="domain_force">['|', ('branch_id', '=', False), ('branch_id', '=', user.branch_id.id)]</field>
-        <field name="groups" eval="[(4, ref('group_brocode_cashier'))]"/>
+        <field name="groups" eval="[(4, ref('group_brocode_cashier')), (4, ref('group_brocode_office_boy'))]"/>
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="True"/>
         <field name="perm_create" eval="True"/>
@@ -141,7 +141,7 @@
         <field name="name">Brocode Procurement: Branch Staff Isolation</field>
         <field name="model_id" ref="model_brocode_procurement_po"/>
         <field name="domain_force">['|', ('branch_id', '=', False), ('branch_id', '=', user.branch_id.id)]</field>
-        <field name="groups" eval="[(4, ref('group_brocode_cashier'))]"/>
+        <field name="groups" eval="[(4, ref('group_brocode_cashier')), (4, ref('group_brocode_office_boy'))]"/>
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="True"/>
         <field name="perm_create" eval="True"/>
@@ -176,17 +176,6 @@
         <field name="model_id" ref="model_brocode_audit_log"/>
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('group_brocode_finance')), (4, ref('group_brocode_gm')), (4, ref('group_brocode_owner'))]"/>
-        <field name="perm_read" eval="True"/>
-        <field name="perm_write" eval="False"/>
-        <field name="perm_create" eval="False"/>
-        <field name="perm_unlink" eval="False"/>
-    </record>
-
-    <record id="rule_brocode_audit_log_branch_staff" model="ir.rule">
-        <field name="name">Brocode Audit Log: Branch Staff Read Access</field>
-        <field name="model_id" ref="model_brocode_audit_log"/>
-        <field name="domain_force">['|', ('branch_id', '=', False), ('branch_id', '=', user.branch_id.id)]</field>
-        <field name="groups" eval="[(4, ref('group_brocode_cashier'))]"/>
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="False"/>
         <field name="perm_create" eval="False"/>

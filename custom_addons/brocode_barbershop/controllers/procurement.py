@@ -8,6 +8,12 @@ class ProcurementApiController(BaseApiController):
 
     @http.route('/api/v1/procurement/inventory', type='http', auth='public', methods=['GET'], csrf=False)
     def get_inventory_items(self, **kwargs):
+        _, auth_error = self._authenticate_staff(
+            allowed_roles=['office_boy', 'cashier', 'head_cashier', 'finance', 'general_manager', 'owner'],
+        )
+        if auth_error:
+            return auth_error
+
         items = request.env['brocode.inventory.item'].sudo().search([('is_active', '=', True)])
         data = [{
             "id": item.id,
@@ -35,7 +41,7 @@ class ProcurementApiController(BaseApiController):
             return self._error("Both 'branch_id' and 'items' array are required.")
 
         user, auth_error = self._authenticate_staff(
-            allowed_roles=['head_cashier', 'general_manager', 'owner'],
+            allowed_roles=['office_boy', 'cashier', 'head_cashier', 'general_manager', 'owner'],
             target_branch_id=branch_id
         )
         if auth_error:
@@ -69,12 +75,21 @@ class ProcurementApiController(BaseApiController):
 
     @http.route('/api/v1/procurement', type='http', auth='public', methods=['GET'], csrf=False)
     def get_procurements(self, branch_id=None, status=None, **kwargs):
+        user, auth_error = self._authenticate_staff(
+            allowed_roles=['office_boy', 'cashier', 'head_cashier', 'finance', 'general_manager', 'owner'],
+            target_branch_id=branch_id,
+        )
+        if auth_error:
+            return auth_error
+
         domain: list[DomainCriterion] = []
         if branch_id:
             try:
                 domain.append(('branch_id', '=', int(branch_id)))
             except ValueError:
                 return self._error("Invalid 'branch_id' integer format.")
+        elif getattr(user, 'role', '') in ('office_boy', 'cashier', 'head_cashier') and user.branch_id:
+            domain.append(('branch_id', '=', user.branch_id.id))
         if status:
             domain.append(('po_status', '=', status))
 

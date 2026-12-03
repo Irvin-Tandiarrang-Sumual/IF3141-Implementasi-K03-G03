@@ -7,23 +7,23 @@
     <menuitem id="menu_brocode_customer" name="Customers" parent="menu_brocode_front_office" sequence="20" action="brocode_customer_action"/>
     <menuitem id="menu_brocode_barber_schedule" name="Barber Rosters" parent="menu_brocode_front_office" sequence="30" action="brocode_barber_schedule_action"/>
 
-    <menuitem id="menu_brocode_store_ops" name="Store Operations" parent="menu_brocode_root" sequence="20"/>
-    <menuitem id="menu_brocode_readiness" name="Store Readiness Checklists" parent="menu_brocode_store_ops" sequence="10" action="brocode_store_readiness_action"/>
-    <menuitem id="menu_brocode_expense" name="Petty Cash Claims" parent="menu_brocode_store_ops" sequence="20" action="brocode_expense_claim_action"/>
+    <menuitem id="menu_brocode_store_ops" name="Store Operations" parent="menu_brocode_root" sequence="20" groups="group_brocode_office_boy,group_brocode_cashier,group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
+    <menuitem id="menu_brocode_readiness" name="Store Readiness Checklists" parent="menu_brocode_store_ops" sequence="10" action="brocode_store_readiness_action" groups="group_brocode_office_boy,group_brocode_cashier,group_brocode_hr,group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
+    <menuitem id="menu_brocode_expense" name="Petty Cash Claims" parent="menu_brocode_store_ops" sequence="20" action="brocode_expense_claim_action" groups="group_brocode_cashier,group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
 
-    <menuitem id="menu_brocode_supply" name="Inventory &amp; Supply" parent="menu_brocode_root" sequence="30"/>
-    <menuitem id="menu_brocode_procurement" name="Purchase Orders" parent="menu_brocode_supply" sequence="10" action="brocode_procurement_po_action"/>
-    <menuitem id="menu_brocode_inventory_item" name="Inventory Catalog" parent="menu_brocode_supply" sequence="20" action="brocode_inventory_item_action"/>
+    <menuitem id="menu_brocode_supply" name="Inventory &amp; Supply" parent="menu_brocode_root" sequence="30" groups="group_brocode_office_boy,group_brocode_cashier,group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
+    <menuitem id="menu_brocode_procurement" name="Purchase Orders" parent="menu_brocode_supply" sequence="10" action="brocode_procurement_po_action" groups="group_brocode_office_boy,group_brocode_cashier,group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
+    <menuitem id="menu_brocode_inventory_item" name="Inventory Catalog" parent="menu_brocode_supply" sequence="20" action="brocode_inventory_item_action" groups="group_brocode_office_boy,group_brocode_cashier,group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
 
-    <menuitem id="menu_brocode_management" name="Management &amp; Meetings" parent="menu_brocode_root" sequence="40"/>
+    <menuitem id="menu_brocode_management" name="Management &amp; Meetings" parent="menu_brocode_root" sequence="40" groups="group_brocode_head_cashier,group_brocode_hr,group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
     <menuitem id="menu_brocode_meeting" name="Meeting Agendas" parent="menu_brocode_management" sequence="10" action="brocode_meeting_agenda_action"/>
     <menuitem id="menu_brocode_action_item" name="Action Items (Kanban)" parent="menu_brocode_management" sequence="20" action="brocode_action_item_action"/>
     <menuitem id="menu_brocode_audit_log" name="Audit Trail &amp; Compliance" parent="menu_brocode_management" sequence="30" action="brocode_audit_log_action" groups="group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
 
-    <menuitem id="menu_brocode_reporting" name="Dashboards &amp; Reporting" parent="menu_brocode_root" sequence="45"/>
+    <menuitem id="menu_brocode_reporting" name="Dashboards &amp; Reporting" parent="menu_brocode_root" sequence="45" groups="group_brocode_head_cashier,group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
     <menuitem id="menu_brocode_report_reservations" name="Reservation Analytics" parent="menu_brocode_reporting" sequence="10" action="brocode_reservation_report_action"/>
     <menuitem id="menu_brocode_report_procurement" name="Procurement Analytics" parent="menu_brocode_reporting" sequence="20" action="brocode_procurement_report_action"/>
-    <menuitem id="menu_brocode_report_expenses" name="Expense &amp; Cash Analytics" parent="menu_brocode_reporting" sequence="30" action="brocode_expense_report_action"/>
+    <menuitem id="menu_brocode_report_expenses" name="Expense &amp; Cash Analytics" parent="menu_brocode_reporting" sequence="30" action="brocode_expense_report_action" groups="group_brocode_finance,group_brocode_gm,group_brocode_owner"/>
 
     <menuitem id="menu_brocode_master_data" name="Master Data" parent="menu_brocode_root" sequence="50"/>
     <menuitem id="menu_brocode_branch" name="Store Branches" parent="menu_brocode_master_data" sequence="10" action="brocode_branch_action"/>

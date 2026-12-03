@@ -12,34 +12,46 @@
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
 
+    <record id="group_brocode_office_boy" model="res.groups">
+        <field name="name">Office Boy / Branch Support</field>
+        <field name="category_id" ref="module_category_brocode"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
     <record id="group_brocode_barber" model="res.groups">
         <field name="name">Barber / Kapster</field>
         <field name="category_id" ref="module_category_brocode"/>
-        <field name="implied_ids" eval="[(4, ref('group_brocode_customer'))]"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
 
     <record id="group_brocode_cashier" model="res.groups">
         <field name="name">Cashier / Front Office</field>
         <field name="category_id" ref="module_category_brocode"/>
-        <field name="implied_ids" eval="[(4, ref('group_brocode_barber'))]"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="group_brocode_head_cashier" model="res.groups">
+        <field name="name">Head of Cashier</field>
+        <field name="category_id" ref="module_category_brocode"/>
+        <field name="implied_ids" eval="[(4, ref('group_brocode_cashier'))]"/>
     </record>
 
     <record id="group_brocode_hr" model="res.groups">
         <field name="name">Manager of HR</field>
         <field name="category_id" ref="module_category_brocode"/>
-        <field name="implied_ids" eval="[(4, ref('group_brocode_cashier'))]"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
 
     <record id="group_brocode_finance" model="res.groups">
         <field name="name">Finance</field>
         <field name="category_id" ref="module_category_brocode"/>
-        <field name="implied_ids" eval="[(4, ref('group_brocode_cashier'))]"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
 
     <record id="group_brocode_gm" model="res.groups">
         <field name="name">General Manager</field>
         <field name="category_id" ref="module_category_brocode"/>
-        <field name="implied_ids" eval="[(4, ref('group_brocode_hr')), (4, ref('group_brocode_finance'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_brocode_hr')), (4, ref('group_brocode_finance')), (4, ref('group_brocode_head_cashier')), (4, ref('group_brocode_barber')), (4, ref('group_brocode_office_boy'))]"/>
     </record>
 
     <record id="group_brocode_owner" model="res.groups">

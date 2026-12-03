@@ -76,8 +76,12 @@ class BaseApiController(http.Controller):
             if not is_manager:
                 return None, self._error("Authorization failed: Your user role lacks permission for this operation.", status=403)
 
-        if target_branch_id and user.branch_id and user_role not in ('general_manager', 'owner'):
-            if int(target_branch_id) != user.branch_id.id:
+        if target_branch_id and user.branch_id and user_role not in ('general_manager', 'owner', 'finance', 'hr_manager'):
+            try:
+                target_branch_int = int(target_branch_id)
+            except (ValueError, TypeError):
+                return None, self._error("Invalid 'branch_id' integer format.", status=400)
+            if target_branch_int != user.branch_id.id:
                 return None, self._error(f"Authorization failed: You are only authorized to operate on branch {user.branch_id.name}.", status=403)
 
         return user, None

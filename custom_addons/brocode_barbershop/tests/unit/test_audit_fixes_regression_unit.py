@@ -150,3 +150,121 @@ class TestAuditFixesRegressionUnit(TransactionCase):
         self.assertEqual(res.reservation_status, 'Cancelled')
         logs = self.env['brocode.audit.log'].search([('action_type', '=', 'cancel_booking'), ('res_id', '=', res.id)])
         self.assertTrue(len(logs) >= 1)
+
+    def test_p0_executive_report_respects_date_filter(self):
+        in_range_dt = datetime(2026, 10, 15, 14, 0, 0)
+        out_range_dt = datetime(2026, 9, 15, 14, 0, 0)
+        self.env['brocode.reservation'].create({
+            'customer_id': self.customer.id,
+            'branch_id': self.branch.id,
+            'barber_id': self.barber.id,
+            'service_id': self.service.id,
+            'service_time': in_range_dt,
+            'total_price': 100000.0,
+            'reservation_status': 'Completed',
+        })
+        self.env['brocode.reservation'].create({
+            'customer_id': self.customer.id,
+            'branch_id': self.branch.id,
+            'barber_id': self.barber.id,
+            'service_id': self.service.id,
+            'service_time': out_range_dt,
+            'total_price': 250000.0,
+            'reservation_status': 'Completed',
+        })
+        self.env['brocode.expense.claim'].create({
+            'branch_id': self.branch.id,
+            'expense_date': date(2026, 10, 16),
+            'category': 'cashier_operational',
+            'amount': 20000.0,
+            'claim_status': 'Reimbursed',
+        })
+        self.env['brocode.expense.claim'].create({
+            'branch_id': self.branch.id,
+            'expense_date': date(2026, 9, 16),
+            'category': 'cashier_operational',
+            'amount': 90000.0,
+            'claim_status': 'Reimbursed',
+        })
+        report = self.user_barber.generate_executive_report('2026-10-01', '2026-10-31', branch_id=self.branch.id)
+        self.assertEqual(report['gross_revenue'], 100000.0)
+        self.assertEqual(report['reimbursement_expenses'], 20000.0)
+        self.assertEqual(report['net_profit'], 80000.0)
+
+    def test_p0_check_min_barber_quota_counts_distinct_barbers(self):
+        target_day = date.today() + timedelta(days=5)
+        self.env['brocode.barber.schedule'].create({
+            'barber_id': self.barber.id,
+            'branch_id': self.branch.id,
+            'schedule_date': target_day,
+            'start_time': 10.0,
+            'end_time': 14.0,
+            'availability_status': 'available',
+        })
+        self.env['brocode.barber.schedule'].create({
+            'barber_id': self.barber.id,
+            'branch_id': self.branch.id,
+            'schedule_date': target_day,
+            'start_time': 15.0,
+            'end_time': 19.0,
+            'availability_status': 'available',
+        })
+        result = self.branch.check_min_barber_quota(target_date=target_day)
+        self.assertEqual(result['active_barbers_count'], 1)
+        self.assertTrue(result['is_understaffed'])
+
+    def test_p0_meeting_agenda_completed_status_change_blocked(self):
+        meeting = self.env['brocode.meeting.agenda'].create({
+            'title': 'Immutable Status Test',
+            'meeting_date': date.today(),
+            'attendees': 'Owner, GM',
+            'summary': 'Finalized summary',
+            'status': 'scheduled',
+        })
+        meeting.action_complete()
+        self.assertEqual(meeting.status, 'completed')
+        with self.assertRaises(UserError):
+            meeting.write({'status': 'draft'})
+
+    def test_p0_audit_log_stores_ip_and_before_after_values(self):
+        log = self.env['brocode.audit.log'].log_event(
+            action_type='approve_po',
+            model_name='brocode.procurement.po',
+            record_ref='PO-BC-TEST-0001',
+            details='Approved PO in test',
+            branch_id=self.branch.id,
+            ip_address='10.20.30.40',
+            old_value='po_status=Submitted',
+            new_value='po_status=Approved',
+        )
+        self.assertEqual(log.ip_address, '10.20.30.40')
+        self.assertEqual(log.old_value, 'po_status=Submitted')
+        self.assertEqual(log.new_value, 'po_status=Approved')
+        # Verify init() executes without error
+        self.env['brocode.audit.log'].init()
+
+    def test_p0_rbac_csv_and_groups_least_privilege(self):
+        import csv
+        import os
+        addon_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        csv_path = os.path.join(addon_dir, 'security', 'ir.model.access.csv')
+        restricted_models = {
+            'model_brocode_expense_claim',
+            'model_brocode_procurement_po',
+            'model_brocode_procurement_line',
+            'model_brocode_audit_log',
+        }
+        with open(csv_path, encoding='utf-8') as fh:
+            rows = list(csv.DictReader(fh))
+        for row in rows:
+            if row['model_id:id'] in restricted_models:
+                self.assertNotEqual(
+                    row['group_id:id'],
+                    'base.group_user',
+                    f"base.group_user must not have access to {row['model_id:id']}",
+                )
+        groups_path = os.path.join(addon_dir, 'security', 'security_groups.xml')
+        with open(groups_path, encoding='utf-8') as fh:
+            groups_xml = fh.read()
+        self.assertIn('group_brocode_office_boy', groups_xml)
+        self.assertIn('group_brocode_head_cashier', groups_xml)

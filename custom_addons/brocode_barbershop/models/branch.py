@@ -207,11 +207,12 @@ class Branch(models.Model):
     def check_min_barber_quota(self, target_date=None, eval_date=None):
         effective_date = target_date or eval_date or fields.Date.context_today(self)
         alerts = self.action_check_daily_staffing_quota(target_date=effective_date)
-        active_count = self.env['brocode.barber.schedule'].search_count([
+        active_schedules = self.env['brocode.barber.schedule'].search([
             ('branch_id', 'in', self.ids),
             ('schedule_date', '=', effective_date),
             ('availability_status', '=', 'available'),
         ])
+        active_count = len({s.barber_id.id for s in active_schedules if s.barber_id})
         min_quota = self.min_barber_quota if len(self) == 1 else 4
         return {
             'active_barbers_count': active_count,

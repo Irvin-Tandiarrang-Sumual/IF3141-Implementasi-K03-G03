@@ -975,12 +975,19 @@ class BrocodePortalController(http.Controller):
                             <div id="profileAlert" class="bc-alert bc-alert-danger" role="alert"></div>
                             <div id="profileSuccess" class="bc-alert bc-alert-success" role="alert"></div>
 
-                            <div class="d-flex flex-column flex-sm-row gap-3">
-                                <input type="tel" class="form-control bc-input flex-grow-1" id="profilePhone" placeholder="Masukkan Nomor WA Terdaftar (contoh: 081234567890)">
-                                <button type="button" class="btn bc-btn-gold" onclick="loadCustomerProfile()">
-                                    <i class="fa-solid fa-search me-2"></i>Cari Profil
-                                </button>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="bc-step-label" for="profileCode">Kode Booking Terdaftar</label>
+                                    <input type="text" class="form-control bc-input font-monospace" id="profileCode" placeholder="Contoh: BC-20261202-0001">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="bc-step-label" for="profilePhone">Nomor WhatsApp Terdaftar</label>
+                                    <input type="tel" class="form-control bc-input" id="profilePhone" placeholder="Contoh: 081234567890">
+                                </div>
                             </div>
+                            <button type="button" class="btn bc-btn-gold w-100" onclick="loadCustomerProfile()">
+                                <i class="fa-solid fa-search me-2"></i>Verifikasi &amp; Muat Profil
+                            </button>
                         </div>
 
                         <div id="profileCard" class="bc-card bc-card-gold d-none">
@@ -1243,6 +1250,8 @@ class BrocodePortalController(http.Controller):
                     st.className = 'bc-pill bc-pill-success';
                     document.getElementById('searchCode').value = result.data.booking_code;
                     document.getElementById('searchPhone').value = document.getElementById('custPhone').value.trim();
+                    document.getElementById('profileCode').value = result.data.booking_code;
+                    document.getElementById('profilePhone').value = document.getElementById('custPhone').value.trim();
                     showMsg(
                         'bookingAlert',
                         'bookingSuccess',
@@ -1351,13 +1360,14 @@ class BrocodePortalController(http.Controller):
 
         async function loadCustomerProfile() {{
             showMsg('profileAlert', 'profileSuccess', '', '');
+            const code = document.getElementById('profileCode').value.trim();
             const phone = document.getElementById('profilePhone').value.trim();
-            if (!phone) {{
-                showMsg('profileAlert', 'profileSuccess', 'error', 'Masukkan nomor WhatsApp pelanggan terlebih dahulu.');
+            if (!code || !phone) {{
+                showMsg('profileAlert', 'profileSuccess', 'error', 'Masukkan Kode Booking dan Nomor WhatsApp terdaftar untuk verifikasi profil.');
                 return;
             }}
             try {{
-                const res = await fetch(`/api/v1/customers/profile?phone_number=${{encodeURIComponent(phone)}}`);
+                const res = await fetch(`/api/v1/customers/profile?phone_number=${{encodeURIComponent(phone)}}&booking_code=${{encodeURIComponent(code)}}`);
                 const result = await res.json();
                 if (result.status === 'success') {{
                     const p = result.data;
@@ -1378,11 +1388,12 @@ class BrocodePortalController(http.Controller):
 
         async function saveCustomerPreferences() {{
             showMsg('profileAlert', 'profileSuccess', '', '');
+            const code = document.getElementById('profileCode').value.trim();
             const phone = document.getElementById('profilePhone').value.trim();
             const notes = document.getElementById('profNotes').value.trim();
             const barberId = document.getElementById('profBarber').value;
-            if (!notes) {{
-                showMsg('profileAlert', 'profileSuccess', 'error', 'Catatan gaya rambut tidak boleh kosong.');
+            if (!code || !phone || !notes) {{
+                showMsg('profileAlert', 'profileSuccess', 'error', 'Kode Booking, Nomor WhatsApp, dan catatan gaya rambut tidak boleh kosong.');
                 return;
             }}
             try {{
@@ -1390,6 +1401,7 @@ class BrocodePortalController(http.Controller):
                     method: 'POST',
                     headers: {{'Content-Type': 'application/json'}},
                     body: JSON.stringify({{
+                        booking_code: code,
                         phone_number: phone,
                         style_preferences: notes,
                         preferred_barber_id: barberId ? Number(barberId) : null

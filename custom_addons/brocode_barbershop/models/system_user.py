@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 import logging
 
 from odoo import api, fields, models
@@ -19,6 +19,7 @@ class ResUsers(models.Model):
             ('finance', 'Finance'),
             ('hr_manager', 'Manager of HR'),
             ('head_cashier', 'Head of Cashier'),
+            ('cashier', 'Cashier / Front Office'),
             ('head_barbershop', 'Head of Barbershop'),
             ('barber', 'Barber'),
             ('office_boy', 'Office Boy'),
@@ -80,8 +81,8 @@ class ResUsers(models.Model):
         role_permissions = {
             'executive': ['owner', 'general_manager'],
             'finance': ['owner', 'general_manager', 'finance'],
-            'procurement': ['owner', 'general_manager', 'head_cashier'],
-            'operations': ['owner', 'general_manager', 'head_cashier', 'hr_manager', 'barber', 'office_boy'],
+            'procurement': ['owner', 'general_manager', 'head_cashier', 'cashier', 'office_boy'],
+            'operations': ['owner', 'general_manager', 'head_cashier', 'cashier', 'hr_manager', 'barber', 'office_boy'],
         }
         allowed = role_permissions.get(module_name, ['owner', 'general_manager'])
         return self.role in allowed
@@ -102,12 +103,35 @@ class ResUsers(models.Model):
     def recordAuditLog(self, details, action_type='general_audit'):
         return self.record_audit_log(action_type=action_type, details=details)
 
+    def _normalize_report_date(self, value):
+        if isinstance(value, datetime):
+            return value.date()
+        if isinstance(value, date):
+            return value
+        return datetime.strptime(str(value).strip()[:10], '%Y-%m-%d').date()
+
     def generate_executive_report(self, start_date, end_date, branch_id=None):
-        if str(start_date) > str(end_date):
+        start_d = self._normalize_report_date(start_date)
+        end_d = self._normalize_report_date(end_date)
+        if start_d > end_d:
             raise ValidationError("Start date cannot be greater than end date.")
-        res_domain: list[DomainCriterion] = [('reservation_status', '=', 'Completed')]
-        po_domain: list[DomainCriterion] = [('po_status', 'in', ['Approved', 'Ordered', 'Received'])]
-        exp_domain: list[DomainCriterion] = [('claim_status', 'in', ['Approved', 'Reimbursed'])]
+        start_dt = datetime.combine(start_d, time.min)
+        end_dt = datetime.combine(end_d, time.max)
+        res_domain: list[DomainCriterion] = [
+            ('reservation_status', '=', 'Completed'),
+            ('service_time', '>=', start_dt),
+            ('service_time', '<=', end_dt),
+        ]
+        po_domain: list[DomainCriterion] = [
+            ('po_status', 'in', ['Approved', 'Ordered', 'Received']),
+            ('submission_date', '>=', start_d),
+            ('submission_date', '<=', end_d),
+        ]
+        exp_domain: list[DomainCriterion] = [
+            ('claim_status', 'in', ['Approved', 'Reimbursed']),
+            ('expense_date', '>=', start_d),
+            ('expense_date', '<=', end_d),
+        ]
         if branch_id:
             res_domain.append(('branch_id', '=', branch_id))
             po_domain.append(('branch_id', '=', branch_id))
