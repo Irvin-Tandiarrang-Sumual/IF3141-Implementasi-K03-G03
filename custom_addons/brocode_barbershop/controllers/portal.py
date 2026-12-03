@@ -685,7 +685,7 @@ class BrocodePortalController(http.Controller):
             <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center gap-4">
                 <img src="/brocode/logo" alt="{brand_name}" class="bc-hero-logo d-none d-sm-block"/>
                 <div>
-                    <h1>Pesan Jadwal Cukur Presisi Tanpa Antre</h1>
+                    <h1>Pesan Jadwal Cukur</h1>
                     <p class="bc-hero-lead">
                         Pilih cabang, paket grooming, kapster favorit, dan jam kunjungan.
                     </p>
