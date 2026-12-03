@@ -87,6 +87,7 @@
         <field name="view_mode">kanban,list,form</field>
         <field name="view_id" ref="brocode_branch_dashboard_view_kanban"/>
         <field name="domain">[('is_active', '=', True)]</field>
+        <field name="groups_id" eval="[(6, 0, [ref('brocode_barbershop.group_brocode_head_cashier'), ref('brocode_barbershop.group_brocode_finance'), ref('brocode_barbershop.group_brocode_gm'), ref('brocode_barbershop.group_brocode_owner')])]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Real-time operational metrics across all Brocode Barbershop branches</p>
         </field>
@@ -121,6 +122,7 @@
         <field name="res_model">brocode.executive.report.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
+        <field name="groups_id" eval="[(6, 0, [ref('brocode_barbershop.group_brocode_gm'), ref('brocode_barbershop.group_brocode_owner')])]"/>
     </record>
 
     <record id="brocode_reservation_report_action" model="ir.actions.act_window">
@@ -128,6 +130,7 @@
         <field name="res_model">brocode.reservation</field>
         <field name="view_mode">graph,pivot,list</field>
         <field name="context">{'search_default_confirmed': 1, 'search_default_completed': 1}</field>
+        <field name="groups_id" eval="[(6, 0, [ref('brocode_barbershop.group_brocode_head_cashier'), ref('brocode_barbershop.group_brocode_finance'), ref('brocode_barbershop.group_brocode_gm'), ref('brocode_barbershop.group_brocode_owner')])]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Real-time visual analytics for customer reservations</p>
         </field>
@@ -137,6 +140,7 @@
         <field name="name">Procurement Spend Analytics</field>
         <field name="res_model">brocode.procurement.po</field>
         <field name="view_mode">graph,pivot,list</field>
+        <field name="groups_id" eval="[(6, 0, [ref('brocode_barbershop.group_brocode_head_cashier'), ref('brocode_barbershop.group_brocode_finance'), ref('brocode_barbershop.group_brocode_gm'), ref('brocode_barbershop.group_brocode_owner')])]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Real-time procurement expenditure analysis</p>
         </field>
@@ -146,6 +150,7 @@
         <field name="name">Expense &amp; Cash Analytics</field>
         <field name="res_model">brocode.expense.claim</field>
         <field name="view_mode">graph,pivot,list</field>
+        <field name="groups_id" eval="[(6, 0, [ref('brocode_barbershop.group_brocode_finance'), ref('brocode_barbershop.group_brocode_gm'), ref('brocode_barbershop.group_brocode_owner')])]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Real-time operational expense claims breakdown</p>
         </field>

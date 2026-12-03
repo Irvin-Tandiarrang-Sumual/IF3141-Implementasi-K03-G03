@@ -685,14 +685,9 @@ class BrocodePortalController(http.Controller):
             <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center gap-4">
                 <img src="/brocode/logo" alt="{brand_name}" class="bc-hero-logo d-none d-sm-block"/>
                 <div>
-                    <div class="bc-hero-badge">
-                        <i class="fa-solid fa-shield-halved"></i>
-                        Zero-Conflict Online Booking · Kunci Slot {lock_minutes} Menit
-                    </div>
                     <h1>Pesan Jadwal Cukur Presisi Tanpa Antre</h1>
                     <p class="bc-hero-lead">
-                        Pilih cabang, paket grooming, kapster favorit, dan jam kunjungan secara real-time.
-                        Kelola reschedule, pembatalan, hingga preferensi gaya potongan Anda dalam satu tempat.
+                        Pilih cabang, paket grooming, kapster favorit, dan jam kunjungan.
                     </p>
                 </div>
             </div>
@@ -866,15 +861,6 @@ class BrocodePortalController(http.Controller):
                             <div class="bc-total-box d-flex justify-content-between align-items-center">
                                 <span class="bc-text-secondary fw-semibold">Estimasi Total</span>
                                 <span class="fs-5 fw-extrabold bc-gold" id="summaryPrice">Rp0</span>
-                            </div>
-
-                            <div class="mt-3 p-3 rounded-3" style="background: var(--bg-input); border: 1px solid var(--border-subtle);">
-                                <div class="small fw-bold mb-1" style="color: var(--success-text);">
-                                    <i class="fa-solid fa-shield-halved me-1"></i>Kebijakan Layanan
-                                </div>
-                                <p class="small bc-text-secondary mb-0">
-                                    Row-level locking mencegah jadwal ganda. Reschedule mandiri (maks {max_reschedule}x) &amp; pembatalan dapat dilakukan minimal {min_advance_hours} jam sebelum layanan.
-                                </p>
                             </div>
                         </div>
                     </div>

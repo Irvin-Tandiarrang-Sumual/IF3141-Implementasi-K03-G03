@@ -76,11 +76,17 @@ class Branch(models.Model):
         res_groups = ReservationModel._read_group([('branch_id', 'in', self.ids)], ['branch_id'], ['__count'])
         res_map = {branch.id: count for branch, count in res_groups}
 
-        po_groups = PoModel._read_group([('branch_id', 'in', self.ids)], ['branch_id'], ['__count'])
-        po_map = {branch.id: count for branch, count in po_groups}
+        if hasattr(PoModel, 'has_access') and not PoModel.has_access('read'):
+            po_map = {}
+        else:
+            po_groups = PoModel._read_group([('branch_id', 'in', self.ids)], ['branch_id'], ['__count'])
+            po_map = {branch.id: count for branch, count in po_groups}
 
-        expense_groups = ExpenseModel._read_group([('branch_id', 'in', self.ids)], ['branch_id'], ['__count'])
-        expense_map = {branch.id: count for branch, count in expense_groups}
+        if hasattr(ExpenseModel, 'has_access') and not ExpenseModel.has_access('read'):
+            expense_map = {}
+        else:
+            expense_groups = ExpenseModel._read_group([('branch_id', 'in', self.ids)], ['branch_id'], ['__count'])
+            expense_map = {branch.id: count for branch, count in expense_groups}
 
         for record in self:
             record.barber_count = barber_map.get(record.id, 0)

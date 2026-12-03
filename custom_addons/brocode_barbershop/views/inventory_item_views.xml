@@ -72,6 +72,7 @@
         <field name="res_model">brocode.inventory.item</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="brocode_inventory_item_view_search"/>
+        <field name="groups_id" eval="[(6, 0, [ref('brocode_barbershop.group_brocode_office_boy'), ref('brocode_barbershop.group_brocode_cashier'), ref('brocode_barbershop.group_brocode_finance'), ref('brocode_barbershop.group_brocode_gm'), ref('brocode_barbershop.group_brocode_owner')])]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Register a new supply or retail inventory item</p>
         </field>

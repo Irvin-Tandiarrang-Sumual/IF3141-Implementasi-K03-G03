@@ -26,7 +26,7 @@
         <field name="arch" type="xml">
             <form string="Store Branch">
                 <header>
-                    <button name="action_audit_staffing_quota_ui" type="object" string="Audit Staffing Quota (FR-07)" class="btn-secondary"/>
+                    <button name="action_audit_staffing_quota_ui" type="object" string="Audit Staffing Quota (FR-07)" class="btn-secondary" groups="brocode_barbershop.group_brocode_hr,brocode_barbershop.group_brocode_head_cashier,brocode_barbershop.group_brocode_gm,brocode_barbershop.group_brocode_owner"/>
                 </header>
                 <sheet>
                     <field name="is_understaffed_today" invisible="1"/>
@@ -40,10 +40,10 @@
                         <button name="action_view_reservations" type="object" class="oe_stat_button" icon="fa-calendar">
                             <field name="reservation_count" widget="statinfo" string="Bookings"/>
                         </button>
-                        <button name="action_view_procurements" type="object" class="oe_stat_button" icon="fa-shopping-cart">
+                        <button name="action_view_procurements" type="object" class="oe_stat_button" icon="fa-shopping-cart" groups="brocode_barbershop.group_brocode_office_boy,brocode_barbershop.group_brocode_cashier,brocode_barbershop.group_brocode_finance,brocode_barbershop.group_brocode_gm,brocode_barbershop.group_brocode_owner">
                             <field name="procurement_count" widget="statinfo" string="POs"/>
                         </button>
-                        <button name="action_view_expenses" type="object" class="oe_stat_button" icon="fa-money">
+                        <button name="action_view_expenses" type="object" class="oe_stat_button" icon="fa-money" groups="brocode_barbershop.group_brocode_cashier,brocode_barbershop.group_brocode_finance,brocode_barbershop.group_brocode_gm,brocode_barbershop.group_brocode_owner">
                             <field name="expense_count" widget="statinfo" string="Expenses"/>
                         </button>
                     </div>
@@ -61,7 +61,7 @@
                             <field name="seating_capacity"/>
                             <field name="min_barber_quota"/>
                             <field name="operating_hours"/>
-                            <field name="petty_cash_balance"/>
+                            <field name="petty_cash_balance" groups="brocode_barbershop.group_brocode_cashier,brocode_barbershop.group_brocode_finance,brocode_barbershop.group_brocode_gm,brocode_barbershop.group_brocode_owner"/>
                         </group>
                     </group>
                     <group string="Physical Location">

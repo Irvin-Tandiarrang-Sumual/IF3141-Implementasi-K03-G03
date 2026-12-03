@@ -565,3 +565,75 @@ class TestAuditFixesRegressionUnit(TransactionCase):
         })
         res._compute_service_end_time()
         self.assertTrue(res.service_end_time)
+
+    def test_action_security_blocks_barber_without_info_disclosure(self):
+        import csv
+        import os
+        import xml.etree.ElementTree as ET
+        from types import SimpleNamespace
+        from odoo.exceptions import AccessError
+        from brocode_barbershop.models.action_security import _check_action_groups
+
+        addon_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+        # 1. Verify action_item and system_config do not grant base.group_user in CSV
+        csv_path = os.path.join(addon_dir, 'security', 'ir.model.access.csv')
+        with open(csv_path, encoding='utf-8') as fh:
+            rows = list(csv.DictReader(fh))
+        for row in rows:
+            if row['model_id:id'] in ('model_brocode_action_item', 'model_brocode_system_config'):
+                self.assertNotEqual(row['group_id:id'], 'base.group_user')
+
+        # 2. Verify restricted act_window XML actions declare groups_id and exclude barber
+        restricted_actions = {
+            'views/dashboard_reporting_views.xml': [
+                'brocode_operational_dashboard_action',
+                'brocode_executive_report_wizard_action',
+                'brocode_reservation_report_action',
+                'brocode_procurement_report_action',
+                'brocode_expense_report_action',
+            ],
+            'views/system_config_views.xml': ['brocode_system_config_action'],
+            'views/meeting_views.xml': ['brocode_meeting_agenda_action', 'brocode_action_item_action'],
+            'views/audit_log_views.xml': ['brocode_audit_log_action'],
+            'views/store_readiness_views.xml': ['brocode_store_readiness_action'],
+            'views/expense_views.xml': ['brocode_expense_claim_action'],
+            'views/procurement_views.xml': ['brocode_procurement_po_action'],
+            'views/inventory_item_views.xml': ['brocode_inventory_item_action'],
+        }
+        for rel_path, action_ids in restricted_actions.items():
+            tree = ET.parse(os.path.join(addon_dir, rel_path))
+            root = tree.getroot()
+            for act_id in action_ids:
+                rec = root.find(f".//record[@id='{act_id}']")
+                self.assertIsNotNone(rec, f"Missing action {act_id} in {rel_path}")
+                grp_field = rec.find("./field[@name='groups_id']")
+                self.assertIsNotNone(grp_field, f"Action {act_id} must declare groups_id")
+                eval_attr = grp_field.attrib.get('eval', '')
+                self.assertNotIn('group_brocode_barber', eval_attr)
+
+        # 3. Verify _check_action_groups blocks unauthorized users with generic message (no info leak)
+        barber_user = SimpleNamespace(
+            groups_id={'group_brocode_barber'},
+            has_group=lambda g: g == 'brocode_barbershop.group_brocode_barber',
+            _is_superuser=lambda: False,
+        )
+        barber_env = SimpleNamespace(uid=20, user=barber_user)
+        with self.assertRaises(AccessError) as ctx:
+            _check_action_groups(barber_env, {'group_brocode_gm', 'group_brocode_owner'})
+        self.assertEqual(str(ctx.exception), 'Access denied.')
+
+        # 4. Verify authorized user & system admin are allowed
+        gm_user = SimpleNamespace(
+            groups_id={'group_brocode_gm'},
+            has_group=lambda g: g == 'brocode_barbershop.group_brocode_gm',
+            _is_superuser=lambda: False,
+        )
+        _check_action_groups(SimpleNamespace(uid=10, user=gm_user), {'group_brocode_gm'})
+
+        admin_user = SimpleNamespace(
+            groups_id={'base.group_system'},
+            has_group=lambda g: g == 'base.group_system',
+            _is_superuser=lambda: False,
+        )
+        _check_action_groups(SimpleNamespace(uid=2, user=admin_user), {'group_brocode_gm'})

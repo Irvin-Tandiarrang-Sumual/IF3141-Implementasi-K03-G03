@@ -99,6 +99,7 @@
         <field name="res_model">brocode.store.readiness</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="brocode_store_readiness_view_search"/>
+        <field name="groups_id" eval="[(6, 0, [ref('brocode_barbershop.group_brocode_office_boy'), ref('brocode_barbershop.group_brocode_cashier'), ref('brocode_barbershop.group_brocode_hr'), ref('brocode_barbershop.group_brocode_finance'), ref('brocode_barbershop.group_brocode_gm'), ref('brocode_barbershop.group_brocode_owner')])]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Record daily branch opening and closing inspections</p>
         </field>

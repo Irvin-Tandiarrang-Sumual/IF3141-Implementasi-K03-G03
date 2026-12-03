@@ -122,6 +122,7 @@
         <field name="res_model">brocode.procurement.po</field>
         <field name="view_mode">list,graph,pivot,form</field>
         <field name="search_view_id" ref="brocode_procurement_po_view_search"/>
+        <field name="groups_id" eval="[(6, 0, [ref('brocode_barbershop.group_brocode_office_boy'), ref('brocode_barbershop.group_brocode_cashier'), ref('brocode_barbershop.group_brocode_finance'), ref('brocode_barbershop.group_brocode_gm'), ref('brocode_barbershop.group_brocode_owner')])]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Draft a new branch procurement order</p>
         </field>

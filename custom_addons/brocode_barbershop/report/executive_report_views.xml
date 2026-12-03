@@ -31,6 +31,7 @@
         <field name="print_report_name">'PO_' + object.name</field>
         <field name="binding_model_id" ref="model_brocode_procurement_po"/>
         <field name="binding_type">report</field>
+        <field name="groups_id" eval="[(6, 0, [ref('brocode_barbershop.group_brocode_office_boy'), ref('brocode_barbershop.group_brocode_cashier'), ref('brocode_barbershop.group_brocode_finance'), ref('brocode_barbershop.group_brocode_gm'), ref('brocode_barbershop.group_brocode_owner')])]"/>
     </record>
 
     <record id="action_report_brocode_meeting_minutes" model="ir.actions.report">
@@ -42,5 +43,6 @@
         <field name="print_report_name">'Minutes_' + (object.code or object.title)</field>
         <field name="binding_model_id" ref="model_brocode_meeting_agenda"/>
         <field name="binding_type">report</field>
+        <field name="groups_id" eval="[(6, 0, [ref('brocode_barbershop.group_brocode_head_cashier'), ref('brocode_barbershop.group_brocode_hr'), ref('brocode_barbershop.group_brocode_finance'), ref('brocode_barbershop.group_brocode_gm'), ref('brocode_barbershop.group_brocode_owner')])]"/>
     </record>
 </odoo>

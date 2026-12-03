@@ -198,6 +198,7 @@
         <field name="res_model">brocode.meeting.agenda</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="brocode_meeting_agenda_view_search"/>
+        <field name="groups_id" eval="[(6, 0, [ref('brocode_barbershop.group_brocode_head_cashier'), ref('brocode_barbershop.group_brocode_hr'), ref('brocode_barbershop.group_brocode_finance'), ref('brocode_barbershop.group_brocode_gm'), ref('brocode_barbershop.group_brocode_owner')])]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Document management coordination meetings</p>
         </field>
@@ -208,6 +209,7 @@
         <field name="res_model">brocode.action.item</field>
         <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="brocode_action_item_view_search"/>
+        <field name="groups_id" eval="[(6, 0, [ref('brocode_barbershop.group_brocode_head_cashier'), ref('brocode_barbershop.group_brocode_hr'), ref('brocode_barbershop.group_brocode_finance'), ref('brocode_barbershop.group_brocode_gm'), ref('brocode_barbershop.group_brocode_owner')])]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Track resolution of follow-up action items</p>
         </field>
