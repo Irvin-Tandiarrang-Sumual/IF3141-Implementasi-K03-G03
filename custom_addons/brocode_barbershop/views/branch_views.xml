@@ -61,6 +61,7 @@
                             <field name="seating_capacity"/>
                             <field name="min_barber_quota"/>
                             <field name="operating_hours"/>
+                            <field name="petty_cash_balance"/>
                         </group>
                     </group>
                     <group string="Physical Location">

@@ -34,6 +34,12 @@ class Branch(models.Model):
     seating_capacity = fields.Integer(string='Seating Capacity', default=_default_seating_capacity, required=True, tracking=True)
     min_barber_quota = fields.Integer(string='Minimum Active Barber Quota', default=_default_min_barber_quota, required=True, tracking=True)
     operating_hours = fields.Char(string='Operating Hours', default=_default_operating_hours, required=True)
+    petty_cash_balance = fields.Float(
+        string='Petty Cash Balance (IDR)',
+        default=1500000.0,
+        digits=(15, 2),
+        tracking=True,
+    )
     is_active = fields.Boolean(string='Active', default=True, tracking=True, index=True)
 
     barber_ids = fields.One2many(comodel_name='brocode.barber', inverse_name='branch_id', string='Barbers')
@@ -91,13 +97,15 @@ class Branch(models.Model):
             record.active_barbers_today = count
             record.is_understaffed_today = count < record.min_barber_quota
 
-    @api.constrains('seating_capacity')
+    @api.constrains('seating_capacity', 'min_barber_quota', 'petty_cash_balance')
     def _check_seating_capacity(self):
         for record in self:
             if record.seating_capacity <= 0:
                 raise ValidationError(_("Seating capacity must be a positive integer (> 0)."))
             if record.min_barber_quota <= 0:
                 raise ValidationError(_("Minimum barber quota must be a positive integer (> 0)."))
+            if record.petty_cash_balance < 0:
+                raise ValidationError(_("Petty cash balance cannot be negative."))
 
     def get_branch_revenue(self):
         self.ensure_one()

@@ -68,10 +68,17 @@
                             <field name="submitted_by" readonly="claim_status not in ('ExpenseDraft', 'RevisionNeeded')"/>
                             <field name="expense_date" readonly="claim_status not in ('ExpenseDraft', 'RevisionNeeded')"/>
                             <field name="category" readonly="claim_status not in ('ExpenseDraft', 'RevisionNeeded')"/>
+                            <field name="description" readonly="claim_status not in ('ExpenseDraft', 'RevisionNeeded')" placeholder="Specify items purchased and operational purpose..."/>
                             <field name="amount" readonly="claim_status not in ('ExpenseDraft', 'RevisionNeeded')"/>
+                            <field name="approved_amount" readonly="claim_status in ('Approved', 'Reimbursed')" invisible="claim_status == 'ExpenseDraft'"/>
                         </group>
-                        <group string="Receipt &amp; Notes">
-                            <field name="receipt_image" widget="image" class="oe_avatar" readonly="claim_status not in ('ExpenseDraft', 'RevisionNeeded')"/>
+                        <group string="Receipt, Audit &amp; Reimbursement">
+                            <field name="receipt_filename" invisible="1"/>
+                            <field name="receipt_image" widget="binary" filename="receipt_filename" readonly="claim_status not in ('ExpenseDraft', 'RevisionNeeded')"/>
+                            <field name="audited_by" readonly="1" invisible="not audited_by"/>
+                            <field name="reimbursed_at" readonly="1" invisible="claim_status != 'Reimbursed'"/>
+                            <field name="transfer_proof_filename" invisible="1"/>
+                            <field name="transfer_proof" widget="binary" filename="transfer_proof_filename" invisible="claim_status not in ('Approved', 'Reimbursed')" groups="brocode_barbershop.group_brocode_finance"/>
                             <field name="revision_notes" invisible="claim_status not in ('Submitted', 'UnderAudit', 'RevisionNeeded')" placeholder="Enter audit/revision notes before requesting revision..."/>
                         </group>
                     </group>

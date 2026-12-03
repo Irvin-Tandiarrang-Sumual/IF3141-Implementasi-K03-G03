@@ -20,6 +20,16 @@
         <field name="active">True</field>
     </record>
 
+    <record id="ir_cron_brocode_auto_noshow" model="ir.cron">
+        <field name="name">Brocode: Mark Overdue Confirmed Reservations as NoShow (FR-01)</field>
+        <field name="model_id" ref="model_brocode_reservation"/>
+        <field name="state">code</field>
+        <field name="code">model.action_mark_overdue_no_show()</field>
+        <field name="interval_number">15</field>
+        <field name="interval_type">minutes</field>
+        <field name="active">True</field>
+    </record>
+
     <record id="ir_cron_brocode_check_overdue_action_items" model="ir.cron">
         <field name="name">Brocode: Flag Overdue Meeting Action Items (FR-15)</field>
         <field name="model_id" ref="model_brocode_action_item"/>

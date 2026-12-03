@@ -1,5 +1,12 @@
+import base64
+import os
+
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
+
+ALLOWED_RECEIPT_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.pdf'}
+MAX_RECEIPT_SIZE_BYTES = 5 * 1024 * 1024
+FORBIDDEN_MAGIC_PREFIXES = (b'MZ', b'\x7fELF', b'#!')
 
 class ExpenseClaim(models.Model):
     _name = 'brocode.expense.claim'
@@ -47,6 +54,7 @@ class ExpenseClaim(models.Model):
     category = fields.Selection(
         selection=[
             ('cashier_operational', 'Cashier Operational'),
+            ('store_sanitation', 'Store Supply & Sanitation'),
             ('meeting_refreshment', 'Meeting Refreshment'),
             ('facility_repair', 'Facility Repair'),
             ('logistics', 'Transportation & Logistics'),
@@ -56,16 +64,32 @@ class ExpenseClaim(models.Model):
         required=True,
         tracking=True,
     )
+    description = fields.Text(string='Expense Description', tracking=True)
     amount = fields.Float(
         string='Claim Amount (IDR)',
         required=True,
         tracking=True,
         digits=(12, 2),
     )
+    approved_amount = fields.Float(
+        string='Approved Amount (IDR)',
+        tracking=True,
+        digits=(12, 2),
+    )
     receipt_image = fields.Binary(
-        string='Receipt Image Proof',
+        string='Receipt Proof (JPG/PNG/PDF)',
         attachment=True,
     )
+    receipt_filename = fields.Char(string='Receipt Filename')
+    audited_by = fields.Many2one(
+        comodel_name='res.users',
+        string='Audited By (Finance)',
+        readonly=True,
+        tracking=True,
+    )
+    reimbursed_at = fields.Datetime(string='Reimbursed At', readonly=True, tracking=True)
+    transfer_proof = fields.Binary(string='Reimbursement Transfer Proof', attachment=True)
+    transfer_proof_filename = fields.Char(string='Transfer Proof Filename')
     claim_status = fields.Selection(
         selection=[
             ('ExpenseDraft', 'Draft'),
@@ -99,11 +123,30 @@ class ExpenseClaim(models.Model):
         for record in self:
             record.exceeds_petty_cash_limit = bool(record.amount and record.amount > limit)
 
-    @api.constrains('amount')
+    @api.constrains('amount', 'approved_amount')
     def _check_amount(self):
         for record in self:
             if record.amount <= 0:
                 raise ValidationError(_("Expense claim amount must be greater than zero."))
+            if record.approved_amount and record.approved_amount < 0:
+                raise ValidationError(_("Approved amount cannot be negative."))
+
+    @api.constrains('receipt_image', 'receipt_filename')
+    def _check_receipt_file(self):
+        for record in self:
+            if record.receipt_filename:
+                _root, ext = os.path.splitext(record.receipt_filename.strip().lower())
+                if ext not in ALLOWED_RECEIPT_EXTENSIONS:
+                    raise ValidationError(_("Invalid receipt file format (%s). Only JPG, PNG, and PDF files are allowed (max 5 MB).") % (ext or 'unknown'))
+            if record.receipt_image:
+                try:
+                    raw_bytes = base64.b64decode(record.receipt_image)
+                except Exception:
+                    raise ValidationError(_("Invalid receipt file encoding."))
+                if len(raw_bytes) > MAX_RECEIPT_SIZE_BYTES:
+                    raise ValidationError(_("Receipt file size exceeds the maximum allowed limit of 5 MB."))
+                if any(raw_bytes.startswith(sig) for sig in FORBIDDEN_MAGIC_PREFIXES):
+                    raise ValidationError(_("Forbidden executable file type detected in receipt upload."))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -130,8 +173,11 @@ class ExpenseClaim(models.Model):
 
     def action_submit(self):
         for record in self:
+            if record.claim_status not in ('ExpenseDraft', 'RevisionNeeded'):
+                raise UserError(_("Only draft or revision-needed expense claims can be submitted."))
             if not record.receipt_image:
                 raise UserError(_("Please attach a receipt image proof before submitting the claim."))
+            prev_status = record.claim_status
             record.write({'claim_status': 'Submitted'})
             if 'brocode.audit.log' in self.env:
                 self.env['brocode.audit.log'].log_event(
@@ -141,6 +187,8 @@ class ExpenseClaim(models.Model):
                     details=f"Expense claim submitted by {record.submitted_by.name} category {record.category} amount IDR {record.amount:,.2f}",
                     res_id=record.id,
                     branch_id=record.branch_id.id,
+                    old_value=f"claim_status={prev_status}",
+                    new_value="claim_status=Submitted",
                 )
         return True
 
@@ -161,7 +209,10 @@ class ExpenseClaim(models.Model):
         for record in self:
             if record.claim_status != 'Submitted':
                 raise UserError(_("Only submitted claims can be placed under audit."))
-            record.write({'claim_status': 'UnderAudit'})
+            record.write({
+                'claim_status': 'UnderAudit',
+                'audited_by': self.env.user.id,
+            })
         return True
 
     def audit_claim(self, is_valid=True, notes=None, approved=None):
@@ -181,7 +232,10 @@ class ExpenseClaim(models.Model):
         for record in self:
             if not record.revision_notes:
                 raise UserError(_("Please specify revision notes explaining what needs to be corrected."))
-            record.write({'claim_status': 'RevisionNeeded'})
+            record.write({
+                'claim_status': 'RevisionNeeded',
+                'audited_by': self.env.user.id,
+            })
         return True
 
     def action_approve(self):
@@ -189,15 +243,23 @@ class ExpenseClaim(models.Model):
         for record in self:
             if record.claim_status not in ('Submitted', 'UnderAudit'):
                 raise UserError(_("Only submitted or under-audit claims can be approved."))
-            record.write({'claim_status': 'Approved'})
+            prev_status = record.claim_status
+            approved_val = record.approved_amount if record.approved_amount and record.approved_amount > 0 else record.amount
+            record.write({
+                'claim_status': 'Approved',
+                'audited_by': self.env.user.id,
+                'approved_amount': approved_val,
+            })
             if 'brocode.audit.log' in self.env:
                 self.env['brocode.audit.log'].log_event(
                     action_type='approve_expense',
                     model_name='brocode.expense.claim',
                     record_ref=record.name,
-                    details=f"Expense claim approved by {self.env.user.name} amount IDR {record.amount:,.2f}",
+                    details=f"Expense claim approved by {self.env.user.name} amount IDR {approved_val:,.2f}",
                     res_id=record.id,
                     branch_id=record.branch_id.id,
+                    old_value=f"claim_status={prev_status}",
+                    new_value="claim_status=Approved",
                 )
         return True
 
@@ -205,20 +267,38 @@ class ExpenseClaim(models.Model):
         self._check_finance_authorization()
         if self.ids:
             self.env.cr.execute("SELECT id FROM brocode_expense_claim WHERE id IN %s FOR UPDATE", [tuple(self.ids)])
+        branch_ids = tuple({r.branch_id.id for r in self if r.branch_id and r.branch_id.id})
+        if branch_ids:
+            self.env.cr.execute("SELECT id FROM brocode_branch WHERE id IN %s FOR UPDATE", [branch_ids])
         for record in self:
             if record.claim_status != 'Approved':
                 raise UserError(_("Only approved claims can be marked as reimbursed."))
-            record.write({'claim_status': 'Reimbursed'})
+            disburse_amount = record.approved_amount if record.approved_amount and record.approved_amount > 0 else record.amount
+            branch = record.branch_id
+            old_balance = branch.petty_cash_balance if branch else 0.0
+            if branch and old_balance < disburse_amount:
+                raise UserError(_(
+                    "Insufficient branch petty cash balance for reimbursement (Available: IDR %s, Required: IDR %s). "
+                    "Please replenish petty cash first."
+                ) % (f"{old_balance:,.2f}", f"{disburse_amount:,.2f}"))
+            new_balance = old_balance - disburse_amount
+            if branch:
+                branch.sudo().write({'petty_cash_balance': new_balance})
+            record.write({
+                'claim_status': 'Reimbursed',
+                'reimbursed_at': fields.Datetime.now(),
+                'audited_by': record.audited_by.id or self.env.user.id,
+            })
             if 'brocode.audit.log' in self.env:
                 self.env['brocode.audit.log'].log_event(
                     action_type='reimburse_expense',
                     model_name='brocode.expense.claim',
                     record_ref=record.name,
-                    details=f"Expense claim reimbursed by {self.env.user.name} amount IDR {record.amount:,.2f}",
+                    details=f"Expense claim reimbursed by {self.env.user.name} amount IDR {disburse_amount:,.2f}. Branch petty cash: IDR {old_balance:,.2f} -> IDR {new_balance:,.2f}",
                     res_id=record.id,
                     branch_id=record.branch_id.id,
-                    old_value="claim_status=Approved",
-                    new_value="claim_status=Reimbursed",
+                    old_value=f"claim_status=Approved, petty_cash_balance={old_balance:.2f}",
+                    new_value=f"claim_status=Reimbursed, petty_cash_balance={new_balance:.2f}",
                 )
         return True
 

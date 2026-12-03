@@ -51,9 +51,11 @@
                             <field name="availability_status"/>
                         </group>
                     </group>
-                    <group string="Leave &amp; Impact Management" invisible="availability_status in ('available', 'booked')">
-                        <field name="absence_reason" placeholder="e.g. Medical leave, emergency permission..."/>
-                        <field name="impacted_reservations_count" readonly="1"/>
+                    <group string="Leave &amp; Impact Management">
+                        <field name="absence_reason" placeholder="e.g. Medical leave, emergency permission (required before reporting leave)..."/>
+                        <field name="absence_proof_filename" invisible="1"/>
+                        <field name="absence_proof" widget="binary" filename="absence_proof_filename"/>
+                        <field name="impacted_reservations_count" readonly="1" invisible="availability_status in ('available', 'booked')"/>
                     </group>
                 </sheet>
                 <div class="oe_chatter">

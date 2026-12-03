@@ -93,6 +93,7 @@
                     <button name="action_lock_slot" type="object" string="Lock Slot" class="btn-secondary" invisible="reservation_status != 'SelectingSlot'"/>
                     <button name="action_confirm" type="object" string="Confirm Booking" class="btn-primary" invisible="reservation_status not in ('SelectingSlot', 'Locked', 'Rescheduled')"/>
                     <button name="action_start_service" type="object" string="Start Service" class="btn-info" invisible="reservation_status != 'Confirmed'"/>
+                    <button name="action_open_reschedule_wizard" type="object" string="Reschedule / Re-assign" class="btn-warning" invisible="reservation_status not in ('Confirmed', 'Rescheduled', 'Locked')"/>
                     <button name="action_complete" type="object" string="Complete Service" class="btn-success" invisible="reservation_status != 'InService'"/>
                     <button name="action_cancel" type="object" string="Cancel Booking" class="btn-danger" invisible="reservation_status in ('Completed', 'Cancelled')"/>
                     <button name="action_no_show" type="object" string="Mark No Show" class="btn-outline-danger" invisible="reservation_status != 'Confirmed'"/>
@@ -111,12 +112,15 @@
                         <group string="Customer Information">
                             <field name="customer_id" readonly="reservation_status not in ('SelectingSlot', 'Locked')"/>
                             <field name="customer_phone"/>
+                            <field name="customer_style_preferences"/>
                             <field name="is_impacted" invisible="1"/>
                         </group>
                         <group string="Schedule &amp; Barber">
                             <field name="branch_id" readonly="reservation_status not in ('SelectingSlot', 'Locked')"/>
                             <field name="barber_id" domain="[('branch_id', '=', branch_id), ('is_active', '=', True)]" readonly="reservation_status not in ('SelectingSlot', 'Locked')"/>
                             <field name="service_time" readonly="reservation_status not in ('SelectingSlot', 'Locked')"/>
+                            <field name="service_end_time" readonly="1"/>
+                            <field name="locked_at" readonly="1" invisible="reservation_status != 'Locked'"/>
                         </group>
                     </group>
                     <group>
@@ -135,6 +139,26 @@
                     <field name="activity_ids"/>
                     <field name="message_ids"/>
                 </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="brocode_reservation_reschedule_wizard_form" model="ir.ui.view">
+        <field name="name">brocode.reservation.reschedule.wizard.form</field>
+        <field name="model">brocode.reservation.reschedule.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reschedule / Re-assign Reservation">
+                <group>
+                    <field name="reservation_id"/>
+                    <field name="branch_id"/>
+                    <field name="new_barber_id"/>
+                    <field name="new_service_time"/>
+                    <field name="notes" placeholder="Reason for reschedule or barber re-assignment..."/>
+                </group>
+                <footer>
+                    <button name="action_confirm_reschedule" type="object" string="Confirm Reschedule" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
             </form>
         </field>
     </record>

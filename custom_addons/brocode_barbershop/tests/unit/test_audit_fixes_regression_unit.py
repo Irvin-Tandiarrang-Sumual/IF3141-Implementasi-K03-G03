@@ -268,3 +268,168 @@ class TestAuditFixesRegressionUnit(TransactionCase):
             groups_xml = fh.read()
         self.assertIn('group_brocode_office_boy', groups_xml)
         self.assertIn('group_brocode_head_cashier', groups_xml)
+
+    def test_p1_duration_overlap_capacity_14_day_limit_and_auto_noshow(self):
+        long_service = self.env['brocode.service'].create({
+            'name': 'Full Treatment 75m',
+            'duration_minutes': 75,
+            'price': 95000.0,
+        })
+        base_slot = (datetime.now() + timedelta(days=3)).replace(hour=14, minute=0, second=0, microsecond=0)
+        self.env['brocode.reservation'].create({
+            'customer_id': self.customer.id,
+            'branch_id': self.branch.id,
+            'barber_id': self.barber.id,
+            'service_id': long_service.id,
+            'service_time': base_slot,
+            'reservation_status': 'Confirmed',
+        })
+        # 14:45 overlaps with 14:00 - 15:15
+        with self.assertRaises(ValidationError):
+            self.env['brocode.reservation'].create({
+                'customer_id': self.customer.id,
+                'branch_id': self.branch.id,
+                'barber_id': self.barber.id,
+                'service_id': self.service.id,
+                'service_time': base_slot + timedelta(minutes=45),
+                'reservation_status': 'Confirmed',
+            })
+
+        # Max advance 14 days
+        too_far = (datetime.now() + timedelta(days=20)).strftime('%Y-%m-%d %H:%M:%S')
+        with self.assertRaises(ValidationError):
+            self.env['brocode.reservation'].api_lock_slot(
+                customer_name='Far Customer',
+                phone_number='081234560000',
+                barber_id=self.barber.id,
+                branch_id=self.branch.id,
+                service_id=self.service.id,
+                service_time_str=too_far,
+            )
+
+        # Auto NoShow after 15 minutes
+        past_slot = datetime.now() - timedelta(minutes=25)
+        overdue_res = self.env['brocode.reservation'].create({
+            'customer_id': self.customer.id,
+            'branch_id': self.branch.id,
+            'barber_id': self.barber.id,
+            'service_id': self.service.id,
+            'service_time': past_slot,
+            'reservation_status': 'Confirmed',
+        })
+        count = self.env['brocode.reservation'].action_mark_overdue_no_show()
+        self.assertGreaterEqual(count, 1)
+        self.assertEqual(overdue_res.reservation_status, 'NoShow')
+
+    def test_p1_cancel_requires_reason_and_staff_reassign(self):
+        target_day = date.today() + timedelta(days=4)
+        slot_dt = datetime.combine(target_day, datetime.min.time()).replace(hour=13)
+        res = self.env['brocode.reservation'].create({
+            'customer_id': self.customer.id,
+            'branch_id': self.branch.id,
+            'barber_id': self.barber.id,
+            'service_id': self.service.id,
+            'service_time': slot_dt,
+            'reservation_status': 'Confirmed',
+            'is_impacted': True,
+            'impact_reason': 'Original barber on leave',
+        })
+        with self.assertRaises(ValidationError):
+            res.action_cancel()
+        with self.assertRaises(ValidationError):
+            res.cancel_by_customer('')
+
+        backup_user = self.env['res.users'].create({
+            'name': 'Backup Barber',
+            'login': 'backup.barber@brocode.test',
+            'role': 'barber',
+            'branch_id': self.branch.id,
+        })
+        backup_barber = self.env['brocode.barber'].create({
+            'user_id': backup_user.id,
+            'name': 'Backup Barber',
+            'specialization': 'classic',
+            'branch_id': self.branch.id,
+            'is_active': True,
+        })
+        res.action_reschedule_or_reassign(new_barber_id=backup_barber.id, notes='Reassigned to backup barber')
+        self.assertEqual(res.barber_id.id, backup_barber.id)
+        self.assertFalse(res.is_impacted)
+
+    def test_p1_petty_cash_balance_deduction_and_receipt_validation(self):
+        import base64
+        self.branch.write({'petty_cash_balance': 1500000.0})
+        # Forbidden extension
+        with self.assertRaises(ValidationError):
+            self.env['brocode.expense.claim'].create({
+                'branch_id': self.branch.id,
+                'category': 'store_sanitation',
+                'description': 'Invalid exe receipt',
+                'amount': 50000.0,
+                'receipt_filename': 'malware.exe',
+                'receipt_image': base64.b64encode(b'DATA'),
+            })
+        # Valid PDF receipt & balance deduction
+        claim = self.env['brocode.expense.claim'].create({
+            'branch_id': self.branch.id,
+            'category': 'store_sanitation',
+            'description': 'Cleaning supplies',
+            'amount': 185000.0,
+            'receipt_filename': 'struk.pdf',
+            'receipt_image': base64.b64encode(b'%PDF-1.4 sample receipt'),
+        })
+        claim.action_submit()
+        claim.action_approve()
+        claim.action_reimburse()
+        self.assertEqual(claim.claim_status, 'Reimbursed')
+        self.assertEqual(self.branch.petty_cash_balance, 1315000.0)
+        self.assertTrue(claim.reimbursed_at)
+
+        # Insufficient petty cash balance
+        self.branch.write({'petty_cash_balance': 100000.0})
+        big_claim = self.env['brocode.expense.claim'].create({
+            'branch_id': self.branch.id,
+            'category': 'cashier_operational',
+            'description': 'Exceeds balance',
+            'amount': 185000.0,
+            'receipt_filename': 'nota.jpg',
+            'receipt_image': base64.b64encode(b'\xff\xd8\xff\xe0jpgdata'),
+        })
+        big_claim.action_submit()
+        big_claim.action_approve()
+        with self.assertRaises(UserError):
+            big_claim.action_reimburse()
+
+    def test_p1_barber_absence_validation_reason_proof_and_past_date(self):
+        import base64
+        # Past date rejected
+        with self.assertRaises(ValidationError):
+            self.env['brocode.barber.schedule'].create({
+                'barber_id': self.barber.id,
+                'branch_id': self.branch.id,
+                'schedule_date': date.today() - timedelta(days=2),
+                'start_time': 10.0,
+                'end_time': 18.0,
+                'availability_status': 'on_leave',
+                'absence_reason': 'Backdated sick leave',
+            })
+        # action_mark_on_leave requires reason AND proof
+        sched = self.env['brocode.barber.schedule'].create({
+            'barber_id': self.barber.id,
+            'branch_id': self.branch.id,
+            'schedule_date': date.today() + timedelta(days=6),
+            'start_time': 10.0,
+            'end_time': 18.0,
+            'availability_status': 'available',
+        })
+        with self.assertRaises(ValidationError):
+            sched.action_mark_on_leave()
+        sched.write({'absence_reason': 'Demam tinggi'})
+        with self.assertRaises(ValidationError):
+            sched.action_mark_on_leave()
+        sched.write({
+            'absence_proof': base64.b64encode(b'%PDF-1.4 surat dokter'),
+            'absence_proof_filename': 'surat_dokter.pdf',
+        })
+        sched.action_mark_on_leave()
+        self.assertEqual(sched.availability_status, 'on_leave')

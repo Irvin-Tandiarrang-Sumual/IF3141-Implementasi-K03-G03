@@ -157,10 +157,12 @@ class ReservationApiController(BaseApiController):
 
         booking_code = body.get('booking_code', '').strip()
         phone_number = body.get('phone_number', '').strip()
-        reason = (body.get('cancellation_reason') or body.get('reason') or 'Customer requested cancellation').strip()
+        reason = (body.get('cancellation_reason') or body.get('reason') or '').strip()
 
         if not booking_code or not phone_number:
             return self._error("Both 'booking_code' and 'phone_number' are required.")
+        if not reason:
+            return self._error("Cancellation reason is required (FR-03).")
 
         cleaned_phone = re.sub(r'[\s\-+]', '', phone_number)
         reservation = request.env['brocode.reservation'].sudo().search([

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
@@ -75,7 +75,7 @@ class Barber(models.Model):
                     "Barber %s has %d active reservations. Please complete or reschedule these reservations before deactivating the barber."
                 ) % (record.name, count))
 
-    def get_available_slots(self, target_date):
+    def get_available_slots(self, target_date, service_duration_minutes=None):
         self.ensure_one()
         schedules = self.env['brocode.barber.schedule'].search([
             ('barber_id', '=', self.id),
@@ -93,21 +93,41 @@ class Barber(models.Model):
             ('service_time', '<=', day_end),
             ('reservation_status', 'in', ['SelectingSlot', 'Locked', 'Confirmed', 'InService']),
         ])
-        occupied_times = {res.service_time.strftime('%H:%M') for res in existing_reservations}
 
-        slot_hours = DEFAULT_SLOT_DURATION_HOURS
+        lock_minutes = 5
+        slot_minutes = int(service_duration_minutes) if service_duration_minutes else 45
         if 'brocode.system.config' in self.env:
             cfg = self.env['brocode.system.config'].get_config()
-            slot_hours = (cfg.get('slot_duration_minutes') or 45) / 60.0
+            lock_minutes = cfg.get('slot_lock_duration_minutes') or 5
+            if not service_duration_minutes:
+                slot_minutes = cfg.get('slot_duration_minutes') or 45
 
+        now_dt = fields.Datetime.now()
+        occupied_intervals = []
+        for res in existing_reservations:
+            if res.reservation_status == 'Locked':
+                lock_ref = getattr(res, 'locked_at', None) or getattr(res, 'write_date', None)
+                if lock_ref and lock_ref <= now_dt - timedelta(minutes=lock_minutes):
+                    continue
+            res_duration = res.service_id.duration_minutes if res.service_id and res.service_id.duration_minutes else 45
+            res_end = getattr(res, 'service_end_time', None) or (res.service_time + timedelta(minutes=res_duration))
+            occupied_intervals.append((res.service_time, res_end))
+
+        slot_hours = slot_minutes / 60.0
         available_slots = []
         for schedule in schedules:
             current_hour = schedule.start_time
             while current_hour + slot_hours <= schedule.end_time:
                 slot_hour = int(current_hour)
                 slot_minute = int(round((current_hour % 1) * 60))
-                time_str = f"{slot_hour:02d}:{slot_minute:02d}"
-                if time_str not in occupied_times:
+                slot_start_dt = datetime.combine(target_date, datetime.min.time()).replace(hour=slot_hour, minute=slot_minute)
+                slot_end_dt = slot_start_dt + timedelta(minutes=slot_minutes)
+                is_occupied = any(
+                    occ_start < slot_end_dt and occ_end > slot_start_dt
+                    for occ_start, occ_end in occupied_intervals
+                )
+                if not is_occupied:
+                    time_str = f"{slot_hour:02d}:{slot_minute:02d}"
                     available_slots.append({
                         "time": time_str,
                         "datetime": f"{target_date} {time_str}:00",

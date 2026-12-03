@@ -57,6 +57,8 @@ class BarberSchedule(models.Model):
         index=True,
     )
     absence_reason = fields.Char(string='Absence / Leave Reason', tracking=True)
+    absence_proof = fields.Binary(string='Supporting Leave / Medical Proof', attachment=True)
+    absence_proof_filename = fields.Char(string='Proof Filename')
     impacted_reservations_count = fields.Integer(
         string='Impacted Bookings Count',
         compute='_compute_impacted_reservations_count',
@@ -99,6 +101,13 @@ class BarberSchedule(models.Model):
         count_map = {barber.id: count for barber, count in impacted_groups}
         for record in absent_records:
             record.impacted_reservations_count = count_map.get(record.barber_id.id, 0)
+
+    @api.constrains('availability_status', 'schedule_date')
+    def _check_leave_not_in_past(self):
+        today = fields.Date.context_today(self)
+        for record in self:
+            if record.availability_status == 'on_leave' and record.schedule_date and record.schedule_date < today:
+                raise ValidationError(_("Leave / absence request date (%s) cannot be earlier than today (%s).") % (record.schedule_date, today))
 
     @api.constrains('start_time', 'end_time')
     def _check_time_range(self):
@@ -186,9 +195,12 @@ class BarberSchedule(models.Model):
                         branch_id=record.branch_id.id,
                     )
 
-        branch_ids = list({r.branch_id.id for r in absent_records if r.branch_id and r.branch_id.id})
-        if branch_ids:
-            self.env['brocode.branch'].sudo().browse(branch_ids).action_check_daily_staffing_quota(min_date)
+        branches_by_date: dict[object, set[int]] = {}
+        for r in absent_records:
+            if r.branch_id and r.branch_id.id and r.schedule_date:
+                branches_by_date.setdefault(r.schedule_date, set()).add(r.branch_id.id)
+        for sched_date, b_ids in branches_by_date.items():
+            self.env['brocode.branch'].sudo().browse(list(b_ids)).action_check_daily_staffing_quota(target_date=sched_date)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -212,9 +224,14 @@ class BarberSchedule(models.Model):
         return True
 
     def action_mark_on_leave(self):
+        today = fields.Date.context_today(self)
         for record in self:
-            if not record.absence_reason:
-                record.write({'absence_reason': _('Reported on leave / sick (FR-06)')})
+            if record.schedule_date and record.schedule_date < today:
+                raise ValidationError(_("Leave / absence request date (%s) cannot be earlier than today (%s).") % (record.schedule_date, today))
+            if not record.absence_reason or not record.absence_reason.strip():
+                raise ValidationError(_("Absence reason is required when reporting sick or leave (FR-06)."))
+            if not record.absence_proof:
+                raise ValidationError(_("Supporting proof document (e.g. medical certificate) is required when reporting sick or leave (FR-06)."))
             record.write({'availability_status': 'on_leave'})
         return True
 
