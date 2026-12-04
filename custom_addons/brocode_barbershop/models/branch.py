@@ -50,6 +50,14 @@ class Branch(models.Model):
     barber_count = fields.Integer(string='Barber Count', compute='_compute_counts')
     active_barbers_today = fields.Integer(string='Active Barbers Today', compute='_compute_today_staffing')
     is_understaffed_today = fields.Boolean(string='Understaffed Today', compute='_compute_today_staffing')
+    staffing_status = fields.Selection(
+        selection=[
+            ('ok', 'Sufficient'),
+            ('deficit', 'Understaffed'),
+        ],
+        string='Deficit Alert',
+        compute='_compute_today_staffing',
+    )
     reservation_count = fields.Integer(string='Reservation Count', compute='_compute_counts')
     procurement_count = fields.Integer(string='PO Count', compute='_compute_counts')
     expense_count = fields.Integer(string='Expense Count', compute='_compute_counts')
@@ -108,7 +116,9 @@ class Branch(models.Model):
         for record in self:
             count = len(barbers_by_branch.get(record.id, set()))
             record.active_barbers_today = count
-            record.is_understaffed_today = count < record.min_barber_quota
+            is_understaffed = count < record.min_barber_quota
+            record.is_understaffed_today = is_understaffed
+            record.staffing_status = 'deficit' if is_understaffed else 'ok'
 
     def _compute_operational_dashboard(self):
         today = fields.Date.context_today(self)

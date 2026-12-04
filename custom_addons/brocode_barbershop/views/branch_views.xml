@@ -10,8 +10,9 @@
                 <field name="phone_number"/>
                 <field name="seating_capacity"/>
                 <field name="min_barber_quota"/>
+                <field name="is_understaffed_today" column_invisible="1"/>
                 <field name="active_barbers_today" string="Scheduled Today" decoration-danger="is_understaffed_today == True" decoration-success="is_understaffed_today == False"/>
-                <field name="is_understaffed_today" widget="badge" decoration-danger="is_understaffed_today == True" string="Deficit Alert"/>
+                <field name="staffing_status" widget="badge" decoration-danger="staffing_status == 'deficit'" decoration-success="staffing_status == 'ok'" string="Deficit Alert"/>
                 <field name="barber_count" string="Total Barbers"/>
                 <field name="reservation_count" string="Bookings"/>
                 <field name="operating_hours"/>
