@@ -59,9 +59,9 @@ class TestBookingLifecycleE2E(TransactionCase):
         self.assertEqual(reservation_1.total_price, 100000.0)
 
         reservation_1.reschedule_by_customer(slot_2.strftime('%Y-%m-%d %H:%M:%S'))
-        self.assertEqual(reservation_1.service_time, slot_2)
+        self.assertEqual(reservation_1.service_time, slot_2 - timedelta(hours=7))
         self.assertEqual(reservation_1.reschedule_count, 1)
-        self.assertEqual(reservation_1.reservation_status, 'Confirmed')
+        self.assertEqual(reservation_1.reservation_status, 'Rescheduled')
 
         reservation_2 = self.env['brocode.reservation'].create({
             'customer_id': self.customer_2.id,

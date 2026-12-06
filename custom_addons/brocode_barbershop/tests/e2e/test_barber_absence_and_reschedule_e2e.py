@@ -47,7 +47,7 @@ class TestBarberAbsenceAndRescheduleE2E(TransactionCase):
 
     def test_barber_absence_emergency_reschedule_full_lifecycle_e2e(self):
         tomorrow = datetime.now() + timedelta(days=1)
-        slot_time = tomorrow.replace(hour=14, minute=0, second=0, microsecond=0)
+        slot_time = tomorrow.replace(hour=7, minute=0, second=0, microsecond=0)  # 14:00 WIB in UTC
 
         sched_a = self.env['brocode.barber.schedule'].create({
             'barber_id': self.barber_a.id,

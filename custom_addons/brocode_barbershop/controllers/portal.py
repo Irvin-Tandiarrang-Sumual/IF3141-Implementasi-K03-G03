@@ -751,7 +751,7 @@ class BrocodePortalController(http.Controller):
                                         <label class="bc-step-label" for="selService">
                                             <span class="bc-step-num">2</span> Paket Layanan
                                         </label>
-                                        <select class="form-select bc-select" id="selService" required onchange="updateSummary()">
+                                        <select class="form-select bc-select" id="selService" required onchange="resetLockState(); updateSummary()">
                                             <option value="" data-price="0" data-duration="0" data-name="-">-- Pilih Paket Layanan --</option>
                                             {service_options}
                                         </select>
@@ -794,13 +794,13 @@ class BrocodePortalController(http.Controller):
                                             <label class="bc-step-label" for="custName">
                                                 <span class="bc-step-num">6</span> Nama Lengkap Pelanggan
                                             </label>
-                                            <input type="text" class="form-control bc-input" id="custName" placeholder="Contoh: Dimas Prasetyo" required>
+                                            <input type="text" class="form-control bc-input" id="custName" placeholder="Contoh: Dimas Prasetyo" oninput="resetLockState()" required>
                                         </div>
                                         <div class="col-md-6">
                                             <label class="bc-step-label" for="custPhone">
                                                 <span class="bc-step-num">7</span> Nomor WhatsApp Aktif
                                             </label>
-                                            <input type="tel" class="form-control bc-input" id="custPhone" placeholder="Contoh: 081234567890" required>
+                                            <input type="tel" class="form-control bc-input" id="custPhone" placeholder="Contoh: 081234567890" oninput="resetLockState()" required>
                                             <span class="bc-help">Format Indonesia valid: 10–14 digit, diawali 08 atau 628.</span>
                                         </div>
                                     </div>
@@ -914,24 +914,30 @@ class BrocodePortalController(http.Controller):
                             </table>
 
                             <div class="row g-3">
-                                <div class="col-md-6">
+                                <div class="col-md-7">
                                     <div class="bc-action-panel h-100">
                                         <h6 class="fw-bold bc-gold mb-2"><i class="fa-solid fa-arrows-rotate me-2"></i>Reschedule Jadwal (FR-02)</h6>
                                         <p class="small bc-text-secondary mb-3">Maksimal {max_reschedule}x perubahan, minimal H-{min_advance_hours} jam.</p>
-                                        <div class="mb-2">
+                                        <div class="mb-3">
                                             <label class="small bc-text-secondary mb-1" for="rescheduleDate">Tanggal Baru</label>
-                                            <input type="date" class="form-control bc-input form-control-sm" id="rescheduleDate">
+                                            <input type="date" class="form-control bc-input form-control-sm" id="rescheduleDate" onchange="loadRescheduleSlots()">
                                         </div>
                                         <div class="mb-3">
-                                            <label class="small bc-text-secondary mb-1" for="rescheduleTime">Jam Baru (WIB)</label>
-                                            <input type="time" class="form-control bc-input form-control-sm" id="rescheduleTime" value="15:00">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <label class="small bc-text-secondary mb-0">Pilih Slot Jam Tersedia (WIB)</label>
+                                                <span class="small bc-text-secondary" id="rescheduleSlotCountLabel"></span>
+                                            </div>
+                                            <div id="rescheduleSlotsContainer" class="bc-slots-box">
+                                                <span class="bc-text-secondary small"><i class="fa-regular fa-calendar me-2 bc-gold"></i>Pilih tanggal untuk melihat slot jam kosong.</span>
+                                            </div>
+                                            <input type="hidden" id="selectedRescheduleTime">
                                         </div>
                                         <button type="button" class="btn bc-btn-outline-gold w-100 btn-sm" onclick="rescheduleBooking()">
                                             Ajukan Jadwal Pengganti
                                         </button>
                                     </div>
                                 </div>
-                                <div class="col-md-6">
+                                <div class="col-md-5">
                                     <div class="bc-action-panel h-100 d-flex flex-column justify-content-between">
                                         <div>
                                             <h6 class="fw-bold mb-2" style="color: var(--danger-text);"><i class="fa-solid fa-ban me-2"></i>Batalkan Reservasi (FR-03)</h6>
@@ -1029,12 +1035,22 @@ class BrocodePortalController(http.Controller):
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         let lockedReservation = null;
+        let currentManagedReservation = null;
         let countdownInterval = null;
 
-        const todayStr = new Date().toISOString().split('T')[0];
+        function formatLocalDate(d) {{
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${{y}}-${{m}}-${{day}}`;
+        }}
+
+        const nowLocal = new Date();
+        const todayStr = formatLocalDate(nowLocal);
         document.getElementById('targetDate').value = todayStr;
         document.getElementById('targetDate').min = todayStr;
-        const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+        const tomorrowDate = new Date(nowLocal.getFullYear(), nowLocal.getMonth(), nowLocal.getDate() + 1);
+        const tomorrow = formatLocalDate(tomorrowDate);
         document.getElementById('rescheduleDate').value = tomorrow;
         document.getElementById('rescheduleDate').min = todayStr;
 
@@ -1051,7 +1067,28 @@ class BrocodePortalController(http.Controller):
             target.style.display = 'block';
         }}
 
+        function resetLockState() {{
+            if (!lockedReservation && document.getElementById('btnConfirmBooking').classList.contains('d-none')) {{
+                return;
+            }}
+            clearInterval(countdownInterval);
+            lockedReservation = null;
+            document.getElementById('lockTimerRow').classList.add('d-none');
+            document.getElementById('btnConfirmBooking').classList.add('d-none');
+            document.getElementById('btnLockSlot').classList.remove('d-none');
+            document.getElementById('summaryCode').innerText = '-';
+            const st = document.getElementById('summaryStatus');
+            if (document.getElementById('selectedTime').value) {{
+                st.innerText = 'Slot Dipilih';
+                st.className = 'bc-pill bc-pill-warning';
+            }} else {{
+                st.innerText = 'Belum Dipilih';
+                st.className = 'bc-pill bc-pill-neutral';
+            }}
+        }}
+
         function bookAtBranch(branchId) {{
+            resetLockState();
             const sel = document.getElementById('selBranch');
             sel.value = branchId;
             loadBarbers();
@@ -1077,6 +1114,7 @@ class BrocodePortalController(http.Controller):
         }}
 
         async function loadBarbers() {{
+            resetLockState();
             updateSummary();
             const branchId = document.getElementById('selBranch').value;
             const selBarber = document.getElementById('selBarber');
@@ -1106,6 +1144,7 @@ class BrocodePortalController(http.Controller):
         }}
 
         async function loadSlots() {{
+            resetLockState();
             updateSummary();
             const barberId = document.getElementById('selBarber').value;
             const targetDate = document.getElementById('targetDate').value;
@@ -1138,7 +1177,8 @@ class BrocodePortalController(http.Controller):
         }}
 
         function selectSlot(el, datetimeStr, timeStr) {{
-            document.querySelectorAll('.bc-slot-btn').forEach(p => {{
+            resetLockState();
+            document.querySelectorAll('#slotsContainer .bc-slot-btn').forEach(p => {{
                 p.classList.remove('active');
                 p.setAttribute('aria-pressed', 'false');
             }});
@@ -1149,6 +1189,47 @@ class BrocodePortalController(http.Controller):
             const st = document.getElementById('summaryStatus');
             st.innerText = 'Slot Dipilih';
             st.className = 'bc-pill bc-pill-warning';
+        }}
+
+        async function loadRescheduleSlots() {{
+            const container = document.getElementById('rescheduleSlotsContainer');
+            const countLabel = document.getElementById('rescheduleSlotCountLabel');
+            const targetDate = document.getElementById('rescheduleDate').value;
+            document.getElementById('selectedRescheduleTime').value = '';
+
+            if (!currentManagedReservation || !currentManagedReservation.barber_id || !targetDate) {{
+                countLabel.innerText = '';
+                container.innerHTML = '<span class="bc-text-secondary small"><i class="fa-regular fa-calendar me-2 bc-gold"></i>Pilih tanggal untuk melihat slot jam kosong.</span>';
+                return;
+            }}
+
+            container.innerHTML = '<span class="bc-text-secondary small"><i class="fa-solid fa-spinner fa-spin me-2 bc-gold"></i>Memeriksa slot tersedia...</span>';
+            try {{
+                const res = await fetch(`/api/v1/catalog/slots?barber_id=${{currentManagedReservation.barber_id}}&date=${{targetDate}}`);
+                const data = await res.json();
+                if (data.status === 'success' && data.data.length > 0) {{
+                    countLabel.innerText = `${{data.data.length}} slot tersedia`;
+                    container.innerHTML = data.data.map(s =>
+                        `<button type="button" class="bc-slot-btn" aria-pressed="false" aria-label="Pilih slot reschedule pukul ${{s.time}} WIB" onclick="selectRescheduleSlot(this, '${{s.datetime}}', '${{s.time}}')">${{s.time}} WIB</button>`
+                    ).join('');
+                }} else {{
+                    countLabel.innerText = '0 slot';
+                    container.innerHTML = '<span class="small" style="color: var(--warning-text);"><i class="fa-solid fa-circle-info me-2"></i>Tidak ada jadwal shift tersedia pada tanggal ini. Coba pilih tanggal lain.</span>';
+                }}
+            }} catch (err) {{
+                countLabel.innerText = '';
+                container.innerHTML = '<span class="small" style="color: var(--danger-text);">Gagal memuat slot waktu dari server.</span>';
+            }}
+        }}
+
+        function selectRescheduleSlot(el, datetimeStr, timeStr) {{
+            document.querySelectorAll('#rescheduleSlotsContainer .bc-slot-btn').forEach(p => {{
+                p.classList.remove('active');
+                p.setAttribute('aria-pressed', 'false');
+            }});
+            el.classList.add('active');
+            el.setAttribute('aria-pressed', 'true');
+            document.getElementById('selectedRescheduleTime').value = datetimeStr;
         }}
 
         async function lockSlot() {{
@@ -1226,32 +1307,39 @@ class BrocodePortalController(http.Controller):
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Mengonfirmasi...';
             try {{
+                const confirmedPhone = lockedReservation.phone_number || document.getElementById('custPhone').value.trim();
                 const res = await fetch('/api/v1/reservations/confirm', {{
                     method: 'POST',
                     headers: {{'Content-Type': 'application/json'}},
                     body: JSON.stringify({{
                         booking_code: lockedReservation.booking_code,
-                        phone_number: document.getElementById('custPhone').value.trim()
+                        phone_number: confirmedPhone
                     }})
                 }});
                 const result = await res.json();
                 if (result.status === 'success') {{
                     clearInterval(countdownInterval);
+                    lockedReservation = null;
                     document.getElementById('lockTimerRow').classList.add('d-none');
                     btn.classList.add('d-none');
+                    document.getElementById('btnLockSlot').classList.remove('d-none');
                     const st = document.getElementById('summaryStatus');
                     st.innerText = 'Confirmed';
                     st.className = 'bc-pill bc-pill-success';
                     document.getElementById('searchCode').value = result.data.booking_code;
-                    document.getElementById('searchPhone').value = document.getElementById('custPhone').value.trim();
+                    document.getElementById('searchPhone').value = confirmedPhone;
                     document.getElementById('profileCode').value = result.data.booking_code;
-                    document.getElementById('profilePhone').value = document.getElementById('custPhone').value.trim();
+                    document.getElementById('profilePhone').value = confirmedPhone;
+                    document.getElementById('bookingResultCard').classList.add('d-none');
+                    document.getElementById('profileCard').classList.add('d-none');
+                    currentManagedReservation = null;
                     showMsg(
                         'bookingAlert',
                         'bookingSuccess',
                         'success',
-                        `Pemesanan Resmi Terkonfirmasi! Kode Booking Anda: <strong class="font-monospace">${{result.data.booking_code}}</strong>. Simpan kode ini untuk reschedule atau pembatalan.`
+                        `Pemesanan Resmi Terkonfirmasi atas nama <strong>${{result.data.customer_name}}</strong>! Kode Booking Anda: <strong class="font-monospace">${{result.data.booking_code}}</strong>. Simpan kode ini untuk reschedule atau pembatalan.`
                     );
+                    await loadSlots();
                 }} else {{
                     showMsg('bookingAlert', 'bookingSuccess', 'error', result.message || 'Konfirmasi gagal.');
                 }}
@@ -1263,8 +1351,10 @@ class BrocodePortalController(http.Controller):
             }}
         }}
 
-        async function searchBooking() {{
-            showMsg('manageAlert', 'manageSuccess', '', '');
+        async function searchBooking(preserveMessage = false) {{
+            if (!preserveMessage) {{
+                showMsg('manageAlert', 'manageSuccess', '', '');
+            }}
             const code = document.getElementById('searchCode').value.trim();
             const phone = document.getElementById('searchPhone').value.trim();
             if (!code || !phone) {{
@@ -1276,18 +1366,29 @@ class BrocodePortalController(http.Controller):
                 const result = await res.json();
                 if (result.status === 'success') {{
                     const d = result.data;
+                    currentManagedReservation = d;
                     document.getElementById('resCardCode').innerText = d.booking_code;
                     document.getElementById('resCustName').innerText = d.customer_name;
                     document.getElementById('resBranchName').innerText = d.branch_name;
                     document.getElementById('resBarberName').innerText = d.barber_name;
                     document.getElementById('resServiceName').innerText = d.service_name;
-                    document.getElementById('resServiceTime').innerText = d.service_time;
+                    document.getElementById('resServiceTime').innerText = d.service_time ? `${{d.service_time}} WIB` : '-';
                     document.getElementById('resTotalAmount').innerText = 'Rp' + parseFloat(d.total_price).toLocaleString('id-ID');
                     const stEl = document.getElementById('resCardStatus');
                     stEl.innerText = d.status;
-                    stEl.className = 'bc-pill ' + (d.status === 'Cancelled' ? 'bc-pill-danger' : 'bc-pill-success');
+                    let pillClass = 'bc-pill-success';
+                    if (d.status === 'Cancelled' || d.status === 'NoShow') {{
+                        pillClass = 'bc-pill-danger';
+                    }} else if (d.status === 'Rescheduled') {{
+                        pillClass = 'bc-pill-info';
+                    }} else if (d.status === 'Locked' || d.status === 'InService') {{
+                        pillClass = 'bc-pill-warning';
+                    }}
+                    stEl.className = 'bc-pill ' + pillClass;
                     document.getElementById('bookingResultCard').classList.remove('d-none');
+                    await loadRescheduleSlots();
                 }} else {{
+                    currentManagedReservation = null;
                     document.getElementById('bookingResultCard').classList.add('d-none');
                     showMsg('manageAlert', 'manageSuccess', 'error', result.message || 'Data pemesanan tidak ditemukan.');
                 }}
@@ -1300,23 +1401,21 @@ class BrocodePortalController(http.Controller):
             showMsg('manageAlert', 'manageSuccess', '', '');
             const code = document.getElementById('searchCode').value.trim();
             const phone = document.getElementById('searchPhone').value.trim();
-            const newDate = document.getElementById('rescheduleDate').value;
-            const newTime = document.getElementById('rescheduleTime').value;
-            if (!newDate || !newTime) {{
-                showMsg('manageAlert', 'manageSuccess', 'error', 'Pilih tanggal dan jam pengganti terlebih dahulu.');
+            const selectedDateTime = document.getElementById('selectedRescheduleTime').value;
+            if (!selectedDateTime) {{
+                showMsg('manageAlert', 'manageSuccess', 'error', 'Pilih tanggal dan slot jam pengganti yang tersedia terlebih dahulu.');
                 return;
             }}
-            const combined = `${{newDate}} ${{newTime}}:00`;
             try {{
                 const res = await fetch('/api/v1/reservations/reschedule', {{
                     method: 'POST',
                     headers: {{'Content-Type': 'application/json'}},
-                    body: JSON.stringify({{booking_code: code, phone_number: phone, new_service_time: combined}})
+                    body: JSON.stringify({{booking_code: code, phone_number: phone, new_service_time: selectedDateTime}})
                 }});
                 const result = await res.json();
                 if (result.status === 'success') {{
                     showMsg('manageAlert', 'manageSuccess', 'success', result.message);
-                    await searchBooking();
+                    await searchBooking(true);
                 }} else {{
                     showMsg('manageAlert', 'manageSuccess', 'error', result.message);
                 }}
@@ -1343,7 +1442,7 @@ class BrocodePortalController(http.Controller):
                 const result = await res.json();
                 if (result.status === 'success') {{
                     showMsg('manageAlert', 'manageSuccess', 'success', result.message);
-                    await searchBooking();
+                    await searchBooking(true);
                 }} else {{
                     showMsg('manageAlert', 'manageSuccess', 'error', result.message);
                 }}

@@ -35,7 +35,7 @@ class TestBarberScheduleReservationIntegration(TransactionCase):
 
     def test_fr06_barber_absence_flags_impacted_reservations(self):
         shift_date = date.today() + timedelta(days=2)
-        target_slot_at_two_pm = datetime.combine(shift_date, datetime.min.time()) + timedelta(hours=14)
+        target_slot_at_two_pm = datetime.combine(shift_date, datetime.min.time()) + timedelta(hours=7)  # 14:00 WIB in UTC
 
         shift = self.env['brocode.barber.schedule'].create({
             'barber_id': self.barber_andi.id,

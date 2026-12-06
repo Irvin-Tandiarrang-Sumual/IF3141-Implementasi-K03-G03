@@ -160,3 +160,80 @@ class TestReservationUnit(TransactionCase):
         self.assertEqual(res.total_price, 50000.0)
         with self.assertRaises(ValidationError):
             res.write({'total_price': -1000.0})
+
+    def test_fr02_reschedule_status_timezone_and_slot_availability(self):
+        from brocode_barbershop.models.reservation import utc_to_wib
+        target_day = (datetime.now() + timedelta(days=3)).date()
+        self.env['brocode.barber.schedule'].create({
+            'barber_id': self.barber_budi.id,
+            'branch_id': self.branch.id,
+            'schedule_date': target_day,
+            'start_time': 10.0,
+            'end_time': 18.0,
+            'availability_status': 'available',
+        })
+
+        # Book 10:00 WIB via api_lock_slot -> stored as 03:00 UTC
+        res = self.env['brocode.reservation'].api_lock_slot(
+            customer_name='Dimas Prasetyo',
+            phone_number='081234567890',
+            barber_id=self.barber_budi.id,
+            branch_id=self.branch.id,
+            service_id=self.service_haircut.id,
+            service_time_str=f'{target_day} 10:00:00',
+        )
+        res.action_confirm()
+        self.assertEqual(res.service_time.hour, 3)
+        self.assertEqual(utc_to_wib(res.service_time).hour, 10)
+
+        # Reschedule to 15:00 WIB -> stored as 08:00 UTC and status becomes Rescheduled
+        res.reschedule_by_customer(f'{target_day} 15:00:00')
+        self.assertEqual(res.reservation_status, 'Rescheduled')
+        self.assertEqual(res.service_time.hour, 8)
+        self.assertEqual(utc_to_wib(res.service_time).hour, 15)
+
+        # Available slots should now include 10:00 WIB (freed) and exclude 15:00 WIB (occupied by Rescheduled booking)
+        slots = self.barber_budi.get_available_slots(target_day)
+        slot_times = {s['time'] for s in slots}
+        self.assertIn('10:00', slot_times)
+        self.assertNotIn('14:30', slot_times)
+        self.assertNotIn('15:15', slot_times)
+
+        # Staff can start service directly from Rescheduled status
+        res.action_start_service()
+        self.assertEqual(res.reservation_status, 'InService')
+
+    def test_fr01_new_identity_creates_distinct_customer_and_updates_name(self):
+        target_day = (datetime.now() + timedelta(days=4)).date()
+        res_1 = self.env['brocode.reservation'].api_lock_slot(
+            customer_name='Customer Pertama',
+            phone_number='085511112222',
+            barber_id=self.barber_budi.id,
+            branch_id=self.branch.id,
+            service_id=self.service_haircut.id,
+            service_time_str=f'{target_day} 10:00:00',
+        )
+        res_2 = self.env['brocode.reservation'].api_lock_slot(
+            customer_name='Customer Kedua',
+            phone_number='085533334444',
+            barber_id=self.barber_budi.id,
+            branch_id=self.branch.id,
+            service_id=self.service_haircut.id,
+            service_time_str=f'{target_day} 12:00:00',
+        )
+        self.assertNotEqual(res_1.customer_id.id, res_2.customer_id.id)
+        self.assertEqual(res_1.customer_id.name, 'Customer Pertama')
+        self.assertEqual(res_2.customer_id.name, 'Customer Kedua')
+        self.assertEqual(res_2.customer_id.phone_number, '085533334444')
+
+        # Existing phone with updated name should reflect the new name
+        res_3 = self.env['brocode.reservation'].api_lock_slot(
+            customer_name='Customer Kedua Updated',
+            phone_number='085533334444',
+            barber_id=self.barber_budi.id,
+            branch_id=self.branch.id,
+            service_id=self.service_haircut.id,
+            service_time_str=f'{target_day} 14:00:00',
+        )
+        self.assertEqual(res_3.customer_id.id, res_2.customer_id.id)
+        self.assertEqual(res_3.customer_id.name, 'Customer Kedua Updated')

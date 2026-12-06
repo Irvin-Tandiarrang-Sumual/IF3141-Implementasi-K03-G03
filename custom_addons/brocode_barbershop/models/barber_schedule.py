@@ -3,6 +3,8 @@ from datetime import datetime
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 
+from .reservation import utc_to_wib, wib_to_utc
+
 class BarberSchedule(models.Model):
     _name = 'brocode.barber.schedule'
     _description = 'Barber Daily Shift Schedule'
@@ -85,8 +87,8 @@ class BarberSchedule(models.Model):
         ReservationModel = self.env['brocode.reservation']
         min_date = min(absent_records.mapped('schedule_date'))
         max_date = max(absent_records.mapped('schedule_date'))
-        day_start = datetime.combine(min_date, datetime.min.time())
-        day_end = datetime.combine(max_date, datetime.max.time())
+        day_start = wib_to_utc(datetime.combine(min_date, datetime.min.time()))
+        day_end = wib_to_utc(datetime.combine(max_date, datetime.max.time()))
 
         impacted_groups = ReservationModel._read_group(
             domain=[
@@ -146,8 +148,8 @@ class BarberSchedule(models.Model):
         ReservationModel = self.env['brocode.reservation'].sudo()
         min_date = min(absent_records.mapped('schedule_date'))
         max_date = max(absent_records.mapped('schedule_date'))
-        day_start = datetime.combine(min_date, datetime.min.time())
-        day_end = datetime.combine(max_date, datetime.max.time())
+        day_start = wib_to_utc(datetime.combine(min_date, datetime.min.time()))
+        day_end = wib_to_utc(datetime.combine(max_date, datetime.max.time()))
 
         all_reservations = ReservationModel.search([
             ('barber_id', 'in', absent_records.mapped('barber_id.id')),
@@ -159,11 +161,12 @@ class BarberSchedule(models.Model):
         for record in absent_records:
             record_day = record.schedule_date
             reservations = all_reservations.filtered(
-                lambda res: res.barber_id == record.barber_id and res.service_time.date() == record_day
+                lambda res: res.barber_id == record.barber_id and utc_to_wib(res.service_time).date() == record_day
             )
             impacted = []
             for res in reservations:
-                res_hour = res.service_time.hour + (res.service_time.minute / 60.0)
+                res_wib = utc_to_wib(res.service_time)
+                res_hour = res_wib.hour + (res_wib.minute / 60.0)
                 if record.start_time <= res_hour < record.end_time:
                     reason_text = _("Barber %s is %s on %s. Reason: %s") % (
                         record.barber_id.name,

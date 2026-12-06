@@ -3,6 +3,8 @@ from datetime import datetime, timedelta
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 
+from .reservation import ACTIVE_RESERVATION_STATUSES, wib_to_utc
+
 DEFAULT_SLOT_DURATION_HOURS = 0.75
 
 
@@ -62,7 +64,7 @@ class Barber(models.Model):
         active_counts = self.env['brocode.reservation']._read_group(
             domain=[
                 ('barber_id', 'in', deactivating_barbers.ids),
-                ('reservation_status', 'in', ['SelectingSlot', 'Locked', 'Confirmed', 'InService'])
+                ('reservation_status', 'in', list(ACTIVE_RESERVATION_STATUSES))
             ],
             groupby=['barber_id'],
             aggregates=['__count']
@@ -85,13 +87,13 @@ class Barber(models.Model):
         if not schedules:
             return []
 
-        day_start = datetime.combine(target_date, datetime.min.time())
-        day_end = datetime.combine(target_date, datetime.max.time())
+        day_start = wib_to_utc(datetime.combine(target_date, datetime.min.time()))
+        day_end = wib_to_utc(datetime.combine(target_date, datetime.max.time()))
         existing_reservations = self.env['brocode.reservation'].search([
             ('barber_id', '=', self.id),
             ('service_time', '>=', day_start),
             ('service_time', '<=', day_end),
-            ('reservation_status', 'in', ['SelectingSlot', 'Locked', 'Confirmed', 'InService']),
+            ('reservation_status', 'in', list(ACTIVE_RESERVATION_STATUSES)),
         ])
 
         lock_minutes = 5
@@ -120,10 +122,11 @@ class Barber(models.Model):
             while current_hour + slot_hours <= schedule.end_time:
                 slot_hour = int(current_hour)
                 slot_minute = int(round((current_hour % 1) * 60))
-                slot_start_dt = datetime.combine(target_date, datetime.min.time()).replace(hour=slot_hour, minute=slot_minute)
-                slot_end_dt = slot_start_dt + timedelta(minutes=slot_minutes)
+                slot_start_wib = datetime.combine(target_date, datetime.min.time()).replace(hour=slot_hour, minute=slot_minute)
+                slot_start_utc = wib_to_utc(slot_start_wib)
+                slot_end_utc = slot_start_utc + timedelta(minutes=slot_minutes)
                 is_occupied = any(
-                    occ_start < slot_end_dt and occ_end > slot_start_dt
+                    occ_start < slot_end_utc and occ_end > slot_start_utc
                     for occ_start, occ_end in occupied_intervals
                 )
                 if not is_occupied:

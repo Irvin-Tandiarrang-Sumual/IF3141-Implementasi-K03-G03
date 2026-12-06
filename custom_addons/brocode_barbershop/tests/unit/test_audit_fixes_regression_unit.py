@@ -42,7 +42,7 @@ class TestAuditFixesRegressionUnit(TransactionCase):
 
     def test_fr06_create_schedule_directly_on_leave_flags_impacted_reservation(self):
         target_day = date.today() + timedelta(days=2)
-        slot_dt = datetime.combine(target_day, datetime.min.time()).replace(hour=14)
+        slot_dt = datetime.combine(target_day, datetime.min.time()).replace(hour=7)  # 14:00 WIB in UTC
         res = self.env['brocode.reservation'].create({
             'customer_id': self.customer.id,
             'branch_id': self.branch.id,

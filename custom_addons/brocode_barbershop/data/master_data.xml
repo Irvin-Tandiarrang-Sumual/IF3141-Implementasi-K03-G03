@@ -702,7 +702,7 @@
         <field name="branch_id" ref="branch_jatinangor"/>
         <field name="barber_id" ref="barber_ahmad"/>
         <field name="service_id" ref="service_gentleman_cut"/>
-        <field name="service_time" eval="(datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d 14:00:00')"/>
+        <field name="service_time" eval="(datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d 07:00:00')"/>
         <field name="total_price">60000.0</field>
         <field name="reservation_status">Confirmed</field>
     </record>
@@ -808,7 +808,7 @@
         <field name="branch_id" ref="branch_dipatiukur"/>
         <field name="barber_id" ref="barber_fajar"/>
         <field name="service_id" ref="service_full_treatment"/>
-        <field name="service_time" eval="(datetime.now() - timedelta(days=1)).strftime('%Y-%m-%d 15:00:00')"/>
+        <field name="service_time" eval="(datetime.now() - timedelta(days=1)).strftime('%Y-%m-%d 08:00:00')"/>
         <field name="total_price">95000.0</field>
         <field name="reservation_status">Completed</field>
     </record>
@@ -818,7 +818,7 @@
         <field name="branch_id" ref="branch_dago_pakar"/>
         <field name="barber_id" ref="barber_ian"/>
         <field name="service_id" ref="service_beard_shave"/>
-        <field name="service_time" eval="datetime.now().strftime('%Y-%m-%d 14:00:00')"/>
+        <field name="service_time" eval="datetime.now().strftime('%Y-%m-%d 07:00:00')"/>
         <field name="total_price">35000.0</field>
         <field name="reservation_status">InService</field>
     </record>
@@ -828,7 +828,7 @@
         <field name="branch_id" ref="branch_jatinangor"/>
         <field name="barber_id" ref="barber_ahmad"/>
         <field name="service_id" ref="service_gentleman_cut"/>
-        <field name="service_time" eval="(datetime.now() + timedelta(days=2)).strftime('%Y-%m-%d 16:00:00')"/>
+        <field name="service_time" eval="(datetime.now() + timedelta(days=2)).strftime('%Y-%m-%d 09:00:00')"/>
         <field name="total_price">60000.0</field>
         <field name="reservation_status">Rescheduled</field>
         <field name="reschedule_count">1</field>

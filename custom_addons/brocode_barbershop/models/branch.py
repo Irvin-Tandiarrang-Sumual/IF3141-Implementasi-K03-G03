@@ -121,9 +121,10 @@ class Branch(models.Model):
             record.staffing_status = 'deficit' if is_understaffed else 'ok'
 
     def _compute_operational_dashboard(self):
+        from .reservation import wib_to_utc
         today = fields.Date.context_today(self)
-        day_start = datetime.combine(today, time.min)
-        day_end = datetime.combine(today, time.max)
+        day_start = wib_to_utc(datetime.combine(today, time.min))
+        day_end = wib_to_utc(datetime.combine(today, time.max))
         Reservation = self.env['brocode.reservation'].sudo()
         Readiness = self.env['brocode.store.readiness'].sudo()
         Inventory = self.env['brocode.inventory.item'].sudo()
@@ -134,7 +135,7 @@ class Branch(models.Model):
                 ('branch_id', '=', record.id),
                 ('service_time', '>=', day_start),
                 ('service_time', '<=', day_end),
-                ('reservation_status', 'in', ['Confirmed', 'InService', 'Completed']),
+                ('reservation_status', 'in', ['Confirmed', 'Rescheduled', 'InService', 'Completed']),
             ])
             in_service = len([r for r in today_res if r.reservation_status == 'InService'])
             record.today_bookings_count = len(today_res)

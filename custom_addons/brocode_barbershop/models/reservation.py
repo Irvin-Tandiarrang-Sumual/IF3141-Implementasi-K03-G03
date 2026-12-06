@@ -12,6 +12,22 @@ MAX_BOOKING_ADVANCE_DAYS = 14
 LOCK_DURATION_MINUTES = 5
 MAX_RESCHEDULE_ALLOWED = 1
 NOSHOW_GRACE_MINUTES = 15
+WIB_UTC_OFFSET = timedelta(hours=7)
+ACTIVE_RESERVATION_STATUSES = ('SelectingSlot', 'Locked', 'Confirmed', 'Rescheduled', 'InService')
+
+
+def wib_to_utc(dt):
+    """Convert a naive WIB (UTC+7) datetime to naive UTC for Odoo fields.Datetime storage."""
+    if not dt:
+        return dt
+    return fields.Datetime.to_datetime(dt) - WIB_UTC_OFFSET
+
+
+def utc_to_wib(dt):
+    """Convert a naive UTC datetime from Odoo fields.Datetime storage to naive WIB (UTC+7)."""
+    if not dt:
+        return dt
+    return fields.Datetime.to_datetime(dt) + WIB_UTC_OFFSET
 
 
 class Reservation(models.Model):
@@ -135,7 +151,7 @@ class Reservation(models.Model):
         self.env.cr.execute("""
             CREATE UNIQUE INDEX IF NOT EXISTS brocode_reservation_barber_time_active_idx
             ON brocode_reservation (barber_id, service_time)
-            WHERE reservation_status IN ('SelectingSlot', 'Locked', 'Confirmed', 'InService');
+            WHERE reservation_status IN ('SelectingSlot', 'Locked', 'Confirmed', 'Rescheduled', 'InService');
         """)
 
     @api.depends('service_time', 'service_id.duration_minutes')
@@ -195,10 +211,12 @@ class Reservation(models.Model):
 
         if check_schedule and barber.exists():
             ScheduleModel = self.env['brocode.barber.schedule'].sudo()
-            target_date = service_time.date()
-            start_hour = service_time.hour + (service_time.minute / 60.0)
-            end_hour = service_end.hour + (service_end.minute / 60.0)
-            if service_end.date() > target_date:
+            service_time_wib = utc_to_wib(service_time)
+            service_end_wib = utc_to_wib(service_end)
+            target_date = service_time_wib.date()
+            start_hour = service_time_wib.hour + (service_time_wib.minute / 60.0)
+            end_hour = service_end_wib.hour + (service_end_wib.minute / 60.0)
+            if service_end_wib.date() > target_date:
                 end_hour += 24.0
 
             day_schedules = ScheduleModel.search([
@@ -222,13 +240,13 @@ class Reservation(models.Model):
                 )
                 if not covered:
                     raise ValidationError(_(
-                        "Barber %s has no available shift covering %s on %s."
-                    ) % (barber.name, service_time.strftime('%H:%M'), target_date))
+                        "Barber %s has no available shift covering %s WIB on %s."
+                    ) % (barber.name, service_time_wib.strftime('%H:%M'), target_date))
 
         if barber.exists():
             barber_active = self.search([
                 ('barber_id', '=', barber.id),
-                ('reservation_status', 'in', ['SelectingSlot', 'Locked', 'Confirmed', 'InService']),
+                ('reservation_status', 'in', list(ACTIVE_RESERVATION_STATUSES)),
             ])
             for existing in barber_active:
                 if existing.id in exclude_ids or not existing.service_time:
@@ -238,13 +256,13 @@ class Reservation(models.Model):
                 existing_end = existing.service_end_time or self._get_effective_end_time(existing.service_time, existing.service_id)
                 if existing.service_time < service_end and existing_end > service_time:
                     raise ValidationError(_(
-                        "Collision detected! Time slot %s overlaps with an existing reservation for barber %s."
-                    ) % (service_time, barber.name))
+                        "Collision detected! Time slot %s WIB overlaps with an existing reservation for barber %s."
+                    ) % (utc_to_wib(service_time).strftime('%Y-%m-%d %H:%M'), barber.name))
 
         if branch.exists() and branch.seating_capacity and branch.seating_capacity > 0:
             branch_active = self.search([
                 ('branch_id', '=', branch.id),
-                ('reservation_status', 'in', ['SelectingSlot', 'Locked', 'Confirmed', 'InService']),
+                ('reservation_status', 'in', list(ACTIVE_RESERVATION_STATUSES)),
             ])
             overlapping_branch = 0
             for existing in branch_active:
@@ -307,7 +325,7 @@ class Reservation(models.Model):
             service_id = vals.get('service_id')
             service_time = vals.get('service_time')
             status = vals.get('reservation_status', 'SelectingSlot')
-            if barber_id and service_time and status in ('SelectingSlot', 'Locked', 'Confirmed', 'InService'):
+            if barber_id and service_time and status in ACTIVE_RESERVATION_STATUSES:
                 service_time_dt = fields.Datetime.to_datetime(service_time)
                 service_rec = self.env['brocode.service'].browse(int(service_id)) if service_id else self.env['brocode.service']
                 service_end = self._get_effective_end_time(service_time_dt, service_rec)
@@ -389,8 +407,8 @@ class Reservation(models.Model):
 
     def action_start_service(self):
         for record in self:
-            if record.reservation_status != 'Confirmed':
-                raise UserError(_("Service can only be started for Confirmed reservations."))
+            if record.reservation_status not in ('Confirmed', 'Rescheduled'):
+                raise UserError(_("Service can only be started for Confirmed or Rescheduled reservations."))
             record.write({'reservation_status': 'InService'})
         return True
 
@@ -451,10 +469,11 @@ class Reservation(models.Model):
     def action_mark_overdue_no_show(self):
         cutoff = fields.Datetime.now() - timedelta(minutes=NOSHOW_GRACE_MINUTES)
         overdue = self.sudo().search([
-            ('reservation_status', '=', 'Confirmed'),
+            ('reservation_status', 'in', ['Confirmed', 'Rescheduled']),
             ('service_time', '<=', cutoff),
         ])
         for rec in overdue:
+            prev_status = rec.reservation_status
             rec.write({'reservation_status': 'NoShow'})
             if 'brocode.audit.log' in self.env:
                 self.env['brocode.audit.log'].log_event(
@@ -464,29 +483,31 @@ class Reservation(models.Model):
                     details=f"Reservation automatically marked NoShow after exceeding {NOSHOW_GRACE_MINUTES}-minute arrival tolerance.",
                     res_id=rec.id,
                     branch_id=rec.branch_id.id,
-                    old_value="status=Confirmed",
+                    old_value=f"status={prev_status}",
                     new_value="status=NoShow",
                 )
         return len(overdue)
 
     def action_no_show(self):
         for record in self:
-            if record.reservation_status != 'Confirmed':
-                raise UserError(_("No Show status is only applicable to Confirmed reservations."))
+            if record.reservation_status not in ('Confirmed', 'Rescheduled'):
+                raise UserError(_("No Show status is only applicable to Confirmed or Rescheduled reservations."))
             record.write({'reservation_status': 'NoShow'})
         return True
 
     @api.model
     def api_lock_slot(self, customer_name, phone_number, barber_id, branch_id, service_id, service_time_str):
-        service_time = None
+        parsed_wib = None
         for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M'):
             try:
-                service_time = datetime.strptime(str(service_time_str).strip(), fmt)
+                parsed_wib = datetime.strptime(str(service_time_str).strip(), fmt)
                 break
             except (ValueError, TypeError):
                 pass
-        if not service_time:
+        if not parsed_wib:
             raise ValidationError(_("Invalid service_time format (YYYY-MM-DD HH:MM:SS or YYYY-MM-DD HH:MM required)."))
+
+        service_time = wib_to_utc(parsed_wib)
 
         barber = self.env['brocode.barber'].browse(int(barber_id))
         branch = self.env['brocode.branch'].browse(int(branch_id))
@@ -505,18 +526,21 @@ class Reservation(models.Model):
         )
 
         cleaned_phone = re.sub(r'[\s\-+]', '', phone_number)
+        cleaned_name = str(customer_name or '').strip()
         CustomerModel = self.env['brocode.customer']
         customer = CustomerModel.search([('phone_number', '=', cleaned_phone)], limit=1)
         if not customer:
             try:
                 with self.env.cr.savepoint():
                     customer = CustomerModel.create({
-                        'name': customer_name,
+                        'name': cleaned_name,
                         'phone_number': cleaned_phone,
                     })
             except Exception as exc:
                 _logger.debug("Concurrent customer creation fallback: %s", exc)
                 customer = CustomerModel.search([('phone_number', '=', cleaned_phone)], limit=1)
+        if customer and cleaned_name and customer.name != cleaned_name:
+            customer.write({'name': cleaned_name})
 
         return self.create({
             'customer_id': customer.id,
@@ -530,30 +554,33 @@ class Reservation(models.Model):
 
     def reschedule_by_customer(self, new_time_str):
         self.ensure_one()
-        if self.reservation_status != 'Confirmed':
+        if self.reservation_status not in ('Confirmed', 'Rescheduled'):
             raise ValidationError(_("Cannot reschedule reservation with status '%s'.") % self.reservation_status)
 
         policy = self._get_policy()
         max_reschedule = policy['max_reschedule_allowed']
         min_advance = policy['min_booking_advance_hours']
+        now_dt = fields.Datetime.now()
 
         if self.reschedule_count >= max_reschedule:
             raise ValidationError(_("Batas toleransi penjadwalan ulang mandiri telah tercapai (maksimal %d kali per transaksi booking).") % max_reschedule)
 
-        if self.service_time < datetime.now() + timedelta(hours=min_advance):
+        if self.service_time < now_dt + timedelta(hours=min_advance):
             raise ValidationError(_("Rescheduling is only allowed at least %d hours before the current scheduled service time.") % min_advance)
 
-        new_service_time = None
+        parsed_wib = None
         for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M'):
             try:
-                new_service_time = datetime.strptime(str(new_time_str).strip(), fmt)
+                parsed_wib = datetime.strptime(str(new_time_str).strip(), fmt)
                 break
             except (ValueError, TypeError):
                 pass
-        if not new_service_time:
+        if not parsed_wib:
             raise ValidationError(_("Invalid new_service_time format (YYYY-MM-DD HH:MM:SS or YYYY-MM-DD HH:MM required)."))
 
-        if new_service_time < datetime.now() + timedelta(hours=min_advance):
+        new_service_time = wib_to_utc(parsed_wib)
+
+        if new_service_time < now_dt + timedelta(hours=min_advance):
             raise ValidationError(_("The replacement schedule must be at least %d hours from now.") % min_advance)
 
         self.env.cr.execute("SELECT id FROM brocode_barber WHERE id = %s FOR UPDATE", [self.barber_id.id])
@@ -575,18 +602,19 @@ class Reservation(models.Model):
             'is_impacted': False,
             'impact_reason': False,
         })
-        self.action_confirm(log_audit=False)
 
         if 'brocode.audit.log' in self.env:
+            old_wib = utc_to_wib(old_time)
+            new_wib = utc_to_wib(new_service_time)
             self.env['brocode.audit.log'].log_event(
                 action_type='reschedule_booking',
                 model_name='brocode.reservation',
                 record_ref=self.name,
-                details=f"Reservation rescheduled from {old_time} to {new_service_time} (Attempt #{self.reschedule_count})",
+                details=f"Reservation rescheduled from {old_wib} WIB to {new_wib} WIB (Attempt #{self.reschedule_count})",
                 res_id=self.id,
                 branch_id=self.branch_id.id,
-                old_value=f"service_time={old_time}",
-                new_value=f"service_time={new_service_time}",
+                old_value=f"service_time={old_wib} WIB",
+                new_value=f"service_time={new_wib} WIB",
             )
         return True
 
@@ -618,21 +646,23 @@ class Reservation(models.Model):
         self.write({
             'barber_id': target_barber.id,
             'service_time': target_time,
-            'reservation_status': 'Confirmed',
+            'reservation_status': 'Rescheduled',
             'reschedule_count': self.reschedule_count + 1,
             'is_impacted': False,
             'impact_reason': False,
         })
         if 'brocode.audit.log' in self.env:
+            old_wib = utc_to_wib(old_time)
+            target_wib = utc_to_wib(target_time)
             self.env['brocode.audit.log'].log_event(
                 action_type='reschedule_booking',
                 model_name='brocode.reservation',
                 record_ref=self.name,
-                details=f"Staff rescheduled/reassigned reservation: Barber {old_barber_name} -> {target_barber.name}, Time {old_time} -> {target_time}. Notes: {notes or 'N/A'}",
+                details=f"Staff rescheduled/reassigned reservation: Barber {old_barber_name} -> {target_barber.name}, Time {old_wib} WIB -> {target_wib} WIB. Notes: {notes or 'N/A'}",
                 res_id=self.id,
                 branch_id=self.branch_id.id,
-                old_value=f"barber={old_barber_name}, service_time={old_time}",
-                new_value=f"barber={target_barber.name}, service_time={target_time}",
+                old_value=f"barber={old_barber_name}, service_time={old_wib} WIB",
+                new_value=f"barber={target_barber.name}, service_time={target_wib} WIB",
             )
         return True
 
@@ -661,7 +691,7 @@ class Reservation(models.Model):
 
         policy = self._get_policy()
         min_advance = policy['min_booking_advance_hours']
-        if self.service_time < datetime.now() + timedelta(hours=min_advance):
+        if self.service_time < fields.Datetime.now() + timedelta(hours=min_advance):
             raise ValidationError(_("Self-service cancellation is only permitted at least %d hours before the service schedule.") % min_advance)
 
         cleaned_reason = str(reason).strip()

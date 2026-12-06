@@ -4,7 +4,7 @@
         <field name="name">brocode.reservation.view.list</field>
         <field name="model">brocode.reservation</field>
         <field name="arch" type="xml">
-            <list string="Reservations" decoration-info="reservation_status in ('SelectingSlot', 'Locked')" decoration-primary="reservation_status == 'Confirmed'" decoration-warning="reservation_status == 'InService'" decoration-success="reservation_status == 'Completed'" decoration-muted="reservation_status in ('Cancelled', 'NoShow')">
+            <list string="Reservations" decoration-info="reservation_status in ('SelectingSlot', 'Locked', 'Rescheduled')" decoration-primary="reservation_status == 'Confirmed'" decoration-warning="reservation_status == 'InService'" decoration-success="reservation_status == 'Completed'" decoration-muted="reservation_status in ('Cancelled', 'NoShow')">
                 <field name="name"/>
                 <field name="customer_id"/>
                 <field name="customer_phone"/>
@@ -14,7 +14,7 @@
                 <field name="service_time"/>
                 <field name="total_price" sum="Total Omzet"/>
                 <field name="is_impacted" widget="boolean_toggle" string="Impacted" optional="show"/>
-                <field name="reservation_status" widget="badge" decoration-success="reservation_status == 'Completed'" decoration-warning="reservation_status == 'InService'" decoration-info="reservation_status == 'Confirmed'" decoration-danger="reservation_status in ('Cancelled', 'NoShow')"/>
+                <field name="reservation_status" widget="badge" decoration-success="reservation_status == 'Completed'" decoration-warning="reservation_status in ('InService', 'Rescheduled')" decoration-info="reservation_status == 'Confirmed'" decoration-danger="reservation_status in ('Cancelled', 'NoShow')"/>
             </list>
         </field>
     </record>
@@ -68,6 +68,7 @@
                 <separator/>
                 <filter string="Impacted by Barber Leave" name="impacted" domain="[('is_impacted', '=', True)]"/>
                 <filter string="Confirmed" name="confirmed" domain="[('reservation_status', '=', 'Confirmed')]"/>
+                <filter string="Rescheduled" name="rescheduled" domain="[('reservation_status', '=', 'Rescheduled')]"/>
                 <filter string="Completed" name="completed" domain="[('reservation_status', '=', 'Completed')]"/>
                 <separator/>
                 <group expand="0" string="Group By">
@@ -92,12 +93,12 @@
                 <header>
                     <button name="action_lock_slot" type="object" string="Lock Slot" class="btn-secondary" invisible="reservation_status != 'SelectingSlot'"/>
                     <button name="action_confirm" type="object" string="Confirm Booking" class="btn-primary" invisible="reservation_status not in ('SelectingSlot', 'Locked', 'Rescheduled')"/>
-                    <button name="action_start_service" type="object" string="Start Service" class="btn-info" invisible="reservation_status != 'Confirmed'"/>
+                    <button name="action_start_service" type="object" string="Start Service" class="btn-info" invisible="reservation_status not in ('Confirmed', 'Rescheduled')"/>
                     <button name="action_open_reschedule_wizard" type="object" string="Reschedule / Re-assign" class="btn-warning" invisible="reservation_status not in ('Confirmed', 'Rescheduled', 'Locked')"/>
                     <button name="action_complete" type="object" string="Complete Service" class="btn-success" invisible="reservation_status != 'InService'"/>
                     <button name="action_cancel" type="object" string="Cancel Booking" class="btn-danger" invisible="reservation_status in ('Completed', 'Cancelled')"/>
-                    <button name="action_no_show" type="object" string="Mark No Show" class="btn-outline-danger" invisible="reservation_status != 'Confirmed'"/>
-                    <field name="reservation_status" widget="statusbar" statusbar_visible="SelectingSlot,Locked,Confirmed,InService,Completed"/>
+                    <button name="action_no_show" type="object" string="Mark No Show" class="btn-outline-danger" invisible="reservation_status not in ('Confirmed', 'Rescheduled')"/>
+                    <field name="reservation_status" widget="statusbar" statusbar_visible="SelectingSlot,Locked,Confirmed,Rescheduled,InService,Completed"/>
                 </header>
                 <sheet>
                     <div class="alert alert-danger" role="alert" invisible="not is_impacted">

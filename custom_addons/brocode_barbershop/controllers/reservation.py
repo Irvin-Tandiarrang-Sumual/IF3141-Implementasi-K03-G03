@@ -5,6 +5,7 @@ from odoo.exceptions import ValidationError, UserError
 from odoo.http import request
 
 from .common import BaseApiController, PHONE_REGEX
+from ..models.reservation import utc_to_wib
 
 class ReservationApiController(BaseApiController):
 
@@ -46,6 +47,7 @@ class ReservationApiController(BaseApiController):
             "booking_code": reservation.name,
             "status": reservation.reservation_status,
             "customer_name": reservation.customer_id.name,
+            "phone_number": reservation.customer_id.phone_number,
             "barber_name": reservation.barber_id.name,
             "service_name": reservation.service_id.name,
             "service_time": service_time_str,
@@ -83,10 +85,11 @@ class ReservationApiController(BaseApiController):
             "booking_code": reservation.name,
             "status": reservation.reservation_status,
             "customer_name": reservation.customer_id.name,
+            "phone_number": reservation.customer_id.phone_number,
             "barber_name": reservation.barber_id.name,
             "branch_name": reservation.branch_id.name,
             "service_name": reservation.service_id.name,
-            "service_time": reservation.service_time.strftime('%Y-%m-%d %H:%M:%S') if reservation.service_time else "",
+            "service_time": utc_to_wib(reservation.service_time).strftime('%Y-%m-%d %H:%M:%S') if reservation.service_time else "",
             "total_price": reservation.total_price,
         }, message="Booking confirmed successfully.")
 
@@ -105,15 +108,20 @@ class ReservationApiController(BaseApiController):
             return self._error("No matching reservation found for the given credentials.", status=404)
 
         return self._success({
+            "reservation_id": reservation.id,
             "booking_code": reservation.name,
             "status": reservation.reservation_status,
             "customer_name": reservation.customer_id.name,
             "phone_number": reservation.customer_id.phone_number,
+            "branch_id": reservation.branch_id.id,
             "branch_name": reservation.branch_id.name,
+            "barber_id": reservation.barber_id.id,
             "barber_name": reservation.barber_id.name,
+            "service_id": reservation.service_id.id,
             "service_name": reservation.service_id.name,
-            "service_time": reservation.service_time.strftime('%Y-%m-%d %H:%M:%S') if reservation.service_time else "",
+            "service_time": utc_to_wib(reservation.service_time).strftime('%Y-%m-%d %H:%M:%S') if reservation.service_time else "",
             "total_price": reservation.total_price,
+            "reschedule_count": reservation.reschedule_count,
         })
 
     @http.route('/api/v1/reservations/reschedule', type='http', auth='public', methods=['POST'], csrf=False)
@@ -145,7 +153,7 @@ class ReservationApiController(BaseApiController):
 
         return self._success({
             "booking_code": reservation.name,
-            "new_service_time": new_time_str,
+            "new_service_time": utc_to_wib(reservation.service_time).strftime('%Y-%m-%d %H:%M:%S') if reservation.service_time else new_time_str,
             "status": reservation.reservation_status,
         }, message="Reservation successfully rescheduled.")
 
